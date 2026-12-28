@@ -62,3 +62,7 @@ EBWebView/
 *.asc
 id_rsa
 id_ed25519
+
+# Estado transitório de coleta e artefatos do Pages
+.eft-collection/
+eft-pages/
