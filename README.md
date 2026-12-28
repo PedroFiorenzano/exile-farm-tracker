@@ -14,7 +14,7 @@ Homologada manualmente pelo proprietário com uma ressalva. **A pesquisa por nom
 - Mercado de consulta com cache e histórico de preços separados por liga.
 - Backup e recuperação por JSON e exportação de mapas em CSV.
 
-O [roadmap](ROADMAP.md) descreve as próximas etapas, incluindo armazenamento em SQLite e captura textual por iniciativa do jogador. Consulte também o [histórico de alterações](CHANGELOG.md). Ainda não há licença definida para o projeto.
+O [roadmap](ROADMAP.md) descreve as próximas etapas, incluindo armazenamento em SQLite e captura textual por iniciativa do jogador. Consulte também o [histórico de alterações](CHANGELOG.md). Para propor mudanças, consulte o [guia de contribuição](CONTRIBUTING.md).
 
 ## Requisitos e compilação
 
@@ -95,3 +95,13 @@ A referência visual é referencia.png. As versões seguintes estão em ROADMAP.
 ## Distribuição e atualização
 
 Em Configurações, verifique a versão e as notas. A instalação requer confirmação, pausa o cronômetro e salva uma cópia local exportável. Faça também um backup JSON externo antes de trocar o instalador. A primeira versão oficial com chave pública exigirá instalação manual. A distribuição de instaladores ainda está pendente. Consulte o [procedimento de assinatura e publicação](docs/ATUALIZACOES.md).
+
+## Licença e direitos de terceiros
+
+O código próprio do Exile Farm Tracker é software livre sob a [GNU General Public License, versão 3](LICENSE), exclusivamente nessa versão (SPDX `GPL-3.0-only`). Você pode usar, estudar, modificar e redistribuir o código conforme os termos da licença. O programa é fornecido sem garantia, nos limites da lei aplicável.
+
+Ao redistribuir o programa, preserve os avisos e a licença. Se distribuir binários, forneça o código-fonte correspondente conforme a seção 6 da GPLv3.
+
+A licença do código não concede direitos adicionais sobre marcas, nomes comerciais, imagens, ícones, ilustrações ou dados de terceiros. Os direitos sobre Path of Exile 2, os recursos do jogo e o conteúdo disponibilizado pelo PoE.ninja permanecem com os respectivos titulares. A consulta a uma API não autoriza por si só a redistribuição de seus dados ou ativos.
+
+As dependências mantêm suas licenças próprias. Consulte a [análise de dependências e orientações de distribuição](docs/LICENCAS.md).
