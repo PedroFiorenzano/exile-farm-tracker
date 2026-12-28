@@ -1,3 +1,33 @@
+EFT 1.2.5 — 28/12/2026 — Windows x64
+
+npm.cmd test — 29 aprovados.
+npm.cmd run test:ui — Edge com ponte simulada. Mercado, quantidades,
+sessões 5/10, retomada, histórico, falha de gravação, atualização periódica.
+Verificação e download simulados com falha de rede, notas como texto,
+cancelamento, pausa, progresso, interrupção e comparação do backup.
+Compatibilidade adicional — Edge em perfil temporário. Dados produzidos
+pela UI e testes de 653f314, reabertos pela 1.2.5 na mesma origem.
+Igualdade dos dados eft-v1, duas sessões, rascunho e preço manual legado.
+
+cargo test --manifest-path src-tauri/Cargo.toml --locked --offline -- --include-ignored --skip verify_staged_release
+5 aprovados, inclusive consulta real das ligas, SemVer, origem, contato
+e vetor público de assinatura com adulteração. --offline restringe o Cargo.
+npm.cmd run build — release Tauri e instalador NSIS x64 1.2.5 gerados.
+SHA256 instalador local E4DAF0C76F3B2E7C24EFE4769B83B0D3D552BDD09E93BDE9445A0B7F4E7DE7EE
+
+WebView2 nativo — npm.cmd run test:native consultou ligas e preços reais.
+Conquerors of Wraeclast 694 itens, 15/15. Standard 63 itens, 12/15.
+Sem preço em Fragments, Expedition e Forgemarks na amostra de Standard.
+Ctrl+F9/F10 ocupados. Proteção de foco interrompeu uma execução.
+Repetição aprovada com cache do perfil isolado de teste, Ctrl+F6/F7,
+EFT minimizado, liga, filtro, histórico, reinício, retomada, modal,
+preferência, atualização sem configuração bloqueada, cache vazio e
+offline induzido. Nenhuma gravação de teste no perfil pessoal.
+
+Pendências — execução do Actions, verify_staged_release com pacote e
+chave oficiais, instalação do NSIS e ciclo entre duas versões assinadas.
+Procedimento em docs/ATUALIZACOES.md. Sem publicação.
+
 EFT 1.2.0 — 28/12/2026 — Windows x64
 
 npm test — 27 testes aprovados, nenhuma falha.

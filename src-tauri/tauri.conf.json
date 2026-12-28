@@ -1,1 +1,40 @@
-{"$schema":"https://schema.tauri.app/config/2","productName":"Exile Farm Tracker","version":"1.2.0","identifier":"com.exilefarm.tracker","build":{"frontendDist":"../ui"},"app":{"withGlobalTauri":true,"windows":[{"title":"Exile Farm Tracker","width":1280,"height":850,"minWidth":360,"minHeight":550}],"security":{"csp":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://assets.poe.ninja; connect-src 'self' ipc: http://ipc.localhost https://poe.ninja"}},"bundle":{"active":true,"targets":["nsis"],"icon":["icons/icon.ico"]}}
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Exile Farm Tracker",
+  "version": "1.2.5",
+  "identifier": "com.exilefarm.tracker",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "Exile Farm Tracker",
+        "width": 1280,
+        "height": 850,
+        "minWidth": 360,
+        "minHeight": 550
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://assets.poe.ninja; connect-src 'self' ipc: http://ipc.localhost https://poe.ninja"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/icon.ico"
+    ],
+    "createUpdaterArtifacts": false
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "",
+      "requireSignedVersion": true
+    }
+  }
+}

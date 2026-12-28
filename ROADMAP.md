@@ -1,6 +1,6 @@
 # Exile Farm Tracker
 
-Etapa inicial concluída com Git local, cópia externa dos dados e documentação. A v1.0.1 apresentou problemas na validação manual. A autorização desta execução cobre a v1.1.0 e, após aprovação dos testes, a v1.2.0. O commit 3614e8f é o ponto de recuperação da v1.0.2 ainda em validação manual. Não iniciar a v1.3.0.
+Etapa inicial concluída com Git local, cópia externa dos dados e documentação. A v1.0.1 apresentou problemas na validação manual. A v1.2.5 parte de 653f314. A v1.3.0 continua reservada para uma etapa futura.
 
 ## Roadmap aprovado
 
@@ -65,7 +65,19 @@ Etapa inicial concluída com Git local, cópia externa dos dados e documentaçã
 - Preservar os preços históricos.
 - Não utilizar preços de Standard silenciosamente quando outra liga estiver selecionada.
 
-### V1.3.0 — Banco de dados (não iniciada)
+### V1.2.5 — Validação local
+
+- Mercado de consulta, sessões rápidas e preparação do atualizador Tauri para GitHub Releases.
+- Aguardando validação manual, contato oficial, repositório, chaves e teste real entre versões assinadas.
+
+### V1.3.0 — Banco de dados e captura acumulativa de itens por texto (não iniciada)
+
+- Validar primeiro o formato copiado pelo PoE2 e as regras aplicáveis da GGG. Priorizar o protótipo textual antes do reconhecimento visual por área.
+- Ativar e desativar o modo por hotkey configurável. O jogador aponta o mouse e usa Ctrl+C manualmente em cada item.
+- Interpretar localmente a área de transferência, identificar nome e quantidade, associar ao catálogo do PoE.ninja e acumular em lista temporária com tratamento de duplicações acidentais.
+- Conferir e editar em overlay. Exigir confirmação antes de registrar drops no mapa ativo. Compartilhar futuramente essa estrutura de conferência e registro com a captura visual.
+- Sem programas externos exigidos do jogador, leitura da memória do jogo ou automação de comandos no jogo.
+
 
 - Migrar para SQLite com segurança.
 - Preservar integralmente os dados existentes.

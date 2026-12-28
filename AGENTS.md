@@ -31,7 +31,7 @@ Aplicativo desktop local para registro e comparação de farms no Path of Exile 
 
 - Para novos farms, oferecer somente a liga temporária Softcore retornada em primeiro lugar e Standard se presente na API. Nunca fixar o nome da temporada. As demais modalidades continuam no histórico.
 - O cabeçalho representa a liga aplicada. Identificar edições pendentes em Configurações e pedir confirmação para pausar e preservar uma sessão ao trocar de liga.
-- Carregar automaticamente as categorias econômicas de Exchange ao iniciar e ao alternar a liga. Priorizar Currency. Respeitar ETag, max-age, Retry-After e limites de acesso. Não tratar uma resposta vazia, inválida ou com apenas a referência Divine como preço atualizado. Não inventar valores. Manter preço manual e diagnóstico técnico.
+- Carregar automaticamente as categorias econômicas de Exchange ao iniciar e ao alternar a liga. Priorizar Currency. Respeitar ETag, max-age, Retry-After e limites de acesso. Não tratar uma resposta vazia, inválida ou com apenas a referência Divine como preço atualizado. Não inventar valores. Manter preço manual por lançamento e diagnóstico técnico interno.
 - Não pedir nem enviar contatos pessoais dos jogadores. O User-Agent deve identificar o EFT e a versão. Usar exclusivamente EFT_PUBLIC_CONTACT na compilação Rust para o contato público oficial. Sem endereço oficial, indicar a pendência e não inventar contato. Usar apenas contatos autorizados em desenvolvimento.
 - Manter estatísticas no Dashboard e controles no Farm ativo. Usar modais próprios em português em vez de alertas do navegador. Zerar apenas o tempo, respeitando a preferência persistente inclusive nos futuros atalhos.
 
@@ -41,11 +41,15 @@ Aplicativo desktop local para registro e comparação de farms no Path of Exile 
 - Manter milissegundos e compatibilidade com tempos anteriores em segundos. O mapa visualizado nunca determina o alvo dos atalhos.
 - Preservar edições durante a navegação. Só alterar dados de mapas concluídos por edição explícita. Usar imagens de itens somente nas origens permitidas.
 
+## Distribuição
+
+- Usar apenas releases estáveis do repositório oficial, HTTPS, versão e assinatura Tauri verificadas, confirmação e backup antes da instalação. Não versionar segredos nem publicar sem autorização. Seguir docs/ATUALIZACOES.md.
+
 ## Mercado inteligente
 
 - Verificar o vencimento por liga e categoria também durante o uso. Consultar somente categorias elegíveis, em série, sem duplicar a fila. Revalidar com ETag e respeitar Cache-Control e Retry-After também em atualizações manuais.
 - Preservar valor, origem e data dos lançamentos na inclusão. Não usar o catálogo atual para reavaliar mapas, preencher datas desconhecidas ou recuperar preços históricos de backups antigos.
-- Manter preços manuais separados do cache. Uma substituição é reversível e se aplica somente à liga selecionada.
+- Mercado somente para consulta. Preservar preços manuais legados sem aplicá-los a novos registros. Manter a precisão até a exibição.
 - Distinguir sem cotação, preço manual, indisponibilidade parcial e mercado offline. Nunca exibir equivalências sem uma referência positiva disponível.
 - Não distribuir publicamente sem configurar a identificação oficial do projeto.
 

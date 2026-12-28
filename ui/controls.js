@@ -156,51 +156,12 @@ function refreshPrices() {
     if (!$("#suggestions").hidden) suggest(false);
   }
   if (!$("#marketMessage")) return;
-  for (const action of ["refresh", "all"])
-    $('[data-act="' + action + '"]').disabled =
-      running || !available(db.league) || !!retry;
-  $("#marketMessage").textContent =
-    summary +
-    (retry ? ". Aguarde até " + retry + " para tentar novamente." : "") +
-    (rows.some((r) => r.empty)
-      ? ". Sem preços disponíveis para " +
-        rows
-          .filter((r) => r.empty)
-          .map((r) => r.category)
-          .join(", ") +
-        ". Você pode informar preços manuais."
-      : "") +
-    (rows.some((r) => r.error)
-      ? ". Verifique a conexão e os detalhes abaixo. Cotações anteriores foram mantidas quando disponíveis."
-      : "");
-  $("#support").textContent = officialContact
-    ? ""
-    : "Contato oficial do EFT pendente. Consulte o responsável pelo aplicativo antes da distribuição.";
-  $("#diagnostics").textContent = [
-    "GET /poe2/api/economy/exchange/current/overview · league=" + db.league,
-    leagues.diagnostic,
-    ...rows.map(
-      (r) =>
-        r.category +
-        " · " +
-        (r.empty
-          ? "HTTP 200 sem preços · nova consulta permitida às " +
-            new Date(r.retryAt).toLocaleTimeString("pt-BR")
-          : r.error || r.response || "") +
-        " · " +
-        r.count +
-        " itens · " +
-        (r.count
-          ? (r.fresh ? "válido" : "vencido") +
-            " " +
-            new Date(r.at).toLocaleString("pt-BR")
-          : "sem dados válidos"),
-    ),
-  ]
-    .filter(Boolean)
-    .join("\n");
-  $("#marketNames").innerHTML = catalog()
-    .map((x) => '<option value="' + esc(x.name) + '"></option>')
-    .join("");
+
+  $('[data-act="all"]').disabled = running || !available(db.league) || !!retry;
+  $("#marketMessage").textContent = retry
+    ? "Nova consulta disponível às " + retry + "."
+    : rows.some((r) => r.error || r.empty)
+      ? "Algumas cotações estão indisponíveis. Os últimos valores disponíveis foram mantidos."
+      : "";
   drawPrices();
 }

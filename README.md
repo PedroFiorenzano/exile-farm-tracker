@@ -1,4 +1,4 @@
-# Exile Farm Tracker v1.2.0 — projeto fonte
+# Exile Farm Tracker v1.2.5 — projeto fonte
 Aplicativo independente, não afiliado à GGG. Interface inspirada no conceito aprovado, em português. Sem login. Não lê memória, inventário ou arquivos do jogo.
 
 ## Windows 10/11 — compilar
@@ -10,7 +10,7 @@ Aplicativo independente, não afiliado à GGG. Interface inspirada no conceito a
 6. O instalador NSIS deverá aparecer em `src-tauri/target/release/bundle/nsis/`. A primeira compilação pode demorar. O instalador não é assinado; o Windows pode mostrar aviso. Não desative proteções do sistema.
 
 ## Uso
-Escolha uma liga em Configurações e salve. Em Estratégias, crie Ritual + Abismo, marque as mecânicas, escolha 10 mapas e informe os custos recorrentes. Cada linha de custo usa nome;quantidade;preço unitário em Divine;mapas por uso. Exemplo `Tablet de Ritual;1;2;10` resulta em 0,2 Divine por mapa. Inicie uma sessão. Cronometre, pause durante intervalos, adicione currencies com quantidade e finalize. Preços ficam congelados em cada registro. Para mudar configuração sem misturar resultados, duplique a estratégia. O ranking usa lucro total / tempo total, não a média simples das taxas. O indicador conservador subtrai uma unidade do drop mais caro. Dez mapas são uma amostra pequena.
+Escolha uma liga em Configurações e salve. Em Estratégias, crie Ritual + Abismo, marque as mecânicas, escolha 5, 10 (padrão) ou uma quantidade personalizada de mapas e informe os custos recorrentes. Cada linha de custo usa nome;quantidade;preço unitário em Divine;mapas por uso. Exemplo `Tablet de Ritual;1;2;10` resulta em 0,2 Divine por mapa. Inicie uma sessão. Cronometre, pause durante intervalos, adicione currencies com quantidade e finalize. Preços ficam congelados em cada registro. Para mudar configuração sem misturar resultados, duplique a estratégia. O ranking usa lucro total / tempo total, não a média simples das taxas. O indicador conservador subtrai uma unidade do drop mais caro. Dez mapas são uma amostra pequena.
 
 ## Cronômetro, mapas e atalhos
 
@@ -30,17 +30,17 @@ Uma liga ausente na nova lista deixa de estar disponível para novas sessões. E
 
 O Dashboard resume resultados. Em Farm ativo, digite o nome do material, selecione a sugestão e informe a quantidade para ver o valor estimado. O preço manual do registro tem prioridade sobre o catálogo. Em Configurações, a opção de pedir confirmação antes de zerar vem ativada. Zerar preserva os demais dados do mapa.
 
-Ao iniciar com liga válida ou trocar de liga, o aplicativo carrega Currency primeiro e depois as outras 14 categorias de Exchange em sequência. O catálogo é preenchido progressivamente. Não são consultados equipamentos. Em Mercado, Atualizar cotações consulta as categorias pendentes ou vencidas. Atualizar categoria limita a consulta à seleção. Consultar ligas atualiza apenas as opções de liga.
+Ao iniciar com liga válida ou trocar de liga, o aplicativo carrega Currency primeiro e depois as outras 14 categorias de Exchange em sequência. O catálogo é preenchido progressivamente. Não são consultados equipamentos. Em Mercado, Atualizar cotações consulta as categorias pendentes ou vencidas. Consultar ligas atualiza apenas as opções de liga.
 
-O cache de preços é independente por liga e categoria. Uma resposta válida dura pelo menos uma hora e pode ser revalidada por ETag. Respostas vazias não renovam o preço. O EFT mantém a cotação anterior identificada ou permite informar o preço manualmente. Veja Mercado → Detalhes técnicos para HTTP, horários e contagens. Um intervalo após falhas ou ausência de preços limita novas consultas. Os preços de mapas finalizados não são recalculados pelas atualizações. A cada minuto o aplicativo verifica localmente quais categorias precisam de revalidação. A verificação não força novas consultas. Os mesmos limites valem para a atualização manual e o retorno da conexão.
+O cache de preços é independente por liga e categoria. Uma resposta válida dura pelo menos uma hora e pode ser revalidada por ETag. Respostas vazias não renovam o preço. O EFT mantém a cotação anterior identificada ou permite informar o preço manualmente. Um intervalo após falhas ou ausência de preços limita novas consultas. Os preços de mapas finalizados não são recalculados pelas atualizações. A cada minuto o aplicativo verifica localmente quais categorias precisam de revalidação. A verificação não força novas consultas. Os mesmos limites valem para a atualização manual e o retorno da conexão.
 
 ### Mercado inteligente
 
-O cabeçalho mostra o estado do mercado. A hora mais recente em Mercado indica a última validação de uma categoria. Confira a idade e origem individuais na tabela. Categorias sem preços ou com falhas podem deixar o catálogo parcialmente disponível. Se a rede ficar offline, os preços anteriores identificados continuam acessíveis.
+O cabeçalho mostra o estado do mercado. A hora mais recente em Mercado indica a última validação de uma categoria. Categorias sem preços ou com falhas podem deixar o catálogo parcialmente disponível. Se a rede ficar offline, os preços anteriores identificados continuam acessíveis.
 
-Pesquise por nome ou alias, filtre por categoria ou Manual e ordene por nome ou preço. Os valores em Exalted e Chaos são equivalências do preço em Divine divididas pelo valor unitário da referência na mesma liga. Sem uma referência positiva, aparece Sem cotação. A precisão é ajustada somente na exibição.
+Pesquise por nome ou alias, filtre pelas categorias disponíveis e ordene por nome ou preço. Os valores em Exalted e Chaos são equivalências do preço em Divine divididas pelo valor unitário da referência na mesma liga. Sem uma referência positiva, aparece Sem cotação. A precisão é ajustada somente na exibição.
 
-Clique em Definir preço ou Editar, informe o valor unitário em Divine e salve. Restaurar automático remove a substituição e reapresenta a última cotação do serviço. Remover exclui o preço de um item cadastrado apenas manualmente. A unidade de referência é sempre 1 Divine.
+Mercado é somente consulta. Preços manuais antigos permanecem no armazenamento e não substituem as cotações do catálogo. Informe valores individuais em Farm ativo. Valores monetários usam duas casas decimais e positivos abaixo de um centésimo aparecem como “< 0,01”. O rateio segue os mapas por uso de cada investimento, independentemente da duração da sessão.
 
 Cada novo lançamento guarda o preço, a origem e, quando conhecida, a data da cotação. Uma revalidação HTTP 304 mantém a data original da resposta. A alteração de quantidade ou observações preserva a origem. Trocar explicitamente o preço ou nome de um registro concluído identifica a cotação como edição manual. Dados antigos sem origem ou data continuam válidos, identificados como desconhecidos.
 
@@ -48,7 +48,7 @@ Cada novo lançamento guarda o preço, a origem e, quando conhecida, a data da c
 
 O Rust lê uma única variável de compilação, EFT_PUBLIC_CONTACT. Para testar com um contato público autorizado, defina essa variável no terminal que executará a compilação. Por exemplo, no PowerShell, use `$env:EFT_PUBLIC_CONTACT = Read-Host "URL HTTPS ou e-mail público autorizado do projeto"` e depois `npm.cmd run build`. Para o modo de desenvolvimento execute `npm.cmd run dev` no mesmo terminal. O contato não é segredo e integra o User-Agent da versão gerada. Mudá-lo exige recompilar.
 
-Sem contato válido, o executável sinaliza a pendência em Mercado e identifica apenas o aplicativo, versão e plataforma. Nunca usa o antigo campo de contato do perfil. Esta compilação local não está autorizada para distribuição pública. Antes de publicar, cadastrar contato oficial e avaliar o proxy com cache recomendado nas [diretrizes do PoE.ninja](https://poe.ninja/docs/api).
+Sem contato válido, o executável sinaliza a pendência em Configurações e identifica apenas o aplicativo, versão e plataforma. Nunca usa o antigo campo de contato do perfil. Esta compilação local não está autorizada para distribuição pública. Antes de publicar, cadastrar contato oficial e avaliar o proxy com cache recomendado nas [diretrizes do PoE.ninja](https://poe.ninja/docs/api).
 
 ## Backup e recuperação
 
@@ -69,3 +69,7 @@ Para restaurar a cópia externa da versão 1.0.0 no mesmo usuário Windows, fech
 - npm run build compila e gera o instalador NSIS. Consulte TESTES.txt para a cobertura verificada.
 
 A referência visual é referencia.png. As versões seguintes estão em ROADMAP.md.
+
+## Distribuição e atualização
+
+Em Configurações, verifique a versão e as notas. A instalação requer confirmação, pausa o cronômetro e salva uma cópia local exportável. Faça também um backup JSON externo antes de trocar o instalador. A compilação local sem repositório e chave pública exige instalação manual da primeira versão oficial. Consulte o [procedimento de assinatura e publicação](docs/ATUALIZACOES.md).

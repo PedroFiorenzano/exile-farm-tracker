@@ -39,16 +39,17 @@ test("filtro, ordenação, equivalências sem arredondamento e referência ausen
   assert.equal(M.select(list, "", "", "asc")[0].name, "Exalted Orb");
   assert.equal(M.select(list, "", "", "desc")[0].name, "Divine Orb");
 });
-test("preço manual prevalece sem alterar original, data ou mapa anterior", () => {
+test("valor legado não interfere no preço oficial ou no mapa anterior", () => {
   const market = { Currency: { at: Date.now(), items } };
   const [x] = M.select(M.list(market), "exalted", "", "asc");
   const entry = { ...x, qty: 2, kind: "loot" };
   const override = {
     "Exalted Orb": { name: x.name, price: 0.1, quotedAt: 123 },
   };
-  const [m] = M.select(M.list(market, override), "", "Manual", "name");
-  assert.equal(m.quotedAt, 123);
-  assert.equal(m.automatic, x.price);
+  const [m] = M.select(M.list(market, override), "exalted", "", "name");
+  assert.deepEqual(m, x);
+  assert.equal(m.quotedAt, market.Currency.at);
+  assert.equal(override["Exalted Orb"].price, 0.1);
   assert.equal(entry.priceOrigin, "automatic");
   assert.equal(EFT.stats([{ entries: [entry], time: 60 }]).net, 2 / 350);
   assert.equal(
@@ -98,4 +99,17 @@ test("no-store e no-cache não são marcados como atualizados", () => {
     P.fresh(P.decode({ ...response, noCache: true }, null, EFT.parseMarket)),
     false,
   );
+});
+
+test("moeda brasileira sem arredondamento antecipado", () => {
+  assert.deepEqual(
+    [0, 0.0001, 0.01, 1234.5].map((x) => M.money(x)),
+    ["0,00", "< 0,01", "0,01", "1.234,50"],
+  );
+});
+test("distribuição exige repositório e contato", () => {
+  const { prepare } = require("../scripts/release.cjs");
+  assert.throws(() => prepare({}), /REPOSITORY/);
+  assert.throws(() => prepare({ EFT_GITHUB_REPOSITORY: "../." }), /REPOSITORY/);
+  assert.throws(() => prepare({ EFT_GITHUB_REPOSITORY: "a/b" }), /Contato/);
 });

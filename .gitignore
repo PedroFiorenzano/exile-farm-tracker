@@ -22,3 +22,10 @@ playwright-report/
 __pycache__/
 .DS_Store
 Thumbs.db
+release-output/
+*.key.*
+*.sig
+*.p12
+*.priv
+*.minisign
+.tauri/

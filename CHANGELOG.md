@@ -1,5 +1,11 @@
 # Histórico de alterações
 
+## 1.2.5 — 28/12/2026
+
+- Mercado de consulta com categorias disponíveis, equivalências, aliases e valores monetários em português brasileiro. Preços manuais antigos preservados sem substituir novas cotações.
+- Sessões rápidas de 5 ou 10 mapas e quantidade personalizada. Rateio por uso e lucro líquido por tempo registrado preservados.
+- Configurações de atualização, consentimento, backup, progresso e validação nativa de origem, versão e assinatura. Workflow manual para rascunho no GitHub. Distribuição oficial e teste entre versões assinadas pendentes.
+
 ## 1.2.0 — 28/12/2026
 
 - Revalidação periódica do mercado por categoria com validade, repetição controlada e fila sem consultas simultâneas duplicadas.

@@ -1,4 +1,4 @@
-param([int]$AppPid)
+param([int]$AppPid,[ValidateSet(117,120)][int]$FirstKey=120)
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type @"
@@ -63,12 +63,16 @@ try{
  }finally{[Windows.Forms.Cursor]::Position=$previous}
  [Windows.Forms.Application]::DoEvents()
  }
+ for ($attempt=0; $attempt -lt 15 -and [EftTest]::GetForegroundWindow() -ne $form.Handle; $attempt++) {
+   Start-Sleep -Milliseconds 50
+   [Windows.Forms.Application]::DoEvents()
+ }
  Confirm-TestFocus
  Write-Output "Teste em primeiro plano, EFT minimizado"
- Invoke-TestChord 120
+ Invoke-TestChord $FirstKey
  Start-Sleep -Milliseconds 750
- Invoke-TestChord 120
- Invoke-TestChord 121
+ Invoke-TestChord $FirstKey
+ Invoke-TestChord ($FirstKey+1)
 }finally{
  $form.Dispose()
  [void][EftTest]::ShowWindow($handle,9)

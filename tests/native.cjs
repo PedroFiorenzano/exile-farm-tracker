@@ -48,7 +48,9 @@ async function launch(test) {
   }
 }
 async function test() {
-  let season, exalted;
+  let season,
+    exalted,
+    custom = false;
   const waitMarket = async (p) => {
     await p.waitForFunction(
       () => !prices.report().running && !!db.league,
@@ -79,14 +81,37 @@ async function test() {
     console.log("Ligas", ids);
     await p.click('[data-page="6"]');
     assert.equal(await p.locator("#contact").count(), 0);
+    custom = await p.evaluate(async () => {
+      await keyQueue;
+      return !!keyIssue;
+    });
+    if (custom) {
+      console.log(
+        "Atalhos ocupados. Validando configuração de Ctrl+F6 e Ctrl+F7 no perfil isolado.",
+      );
+      for (const [i, k] of ["F6", "F7"].entries()) {
+        await p.click("#key" + i);
+        await p.waitForFunction(() =>
+          document
+            .querySelector("#captureHint")
+            .textContent.startsWith("Pressione"),
+        );
+        await p.keyboard.press("Control+" + k);
+        await p.waitForFunction(() => !capturing);
+      }
+    }
     await p.selectOption("#league", season);
     assert.match(await p.innerText("#pending"), /pendentes/);
     assert.equal(await p.inputValue("#headerLeague"), "");
     await p.click("[data-act=settings]");
+    await p.waitForFunction(() => !!db.league);
     await waitMarket(p);
     assert.equal(await p.inputValue("#headerLeague"), season);
     await p.click('[data-page="1"]');
+    assert.equal(await p.inputValue("#stTarget"), "10");
+    await p.locator("[data-session-size]").first().selectOption("5");
     await p.locator("[data-begin]").first().click();
+    assert.equal(await p.locator("[data-slot]").count(), 5);
     assert.equal(
       await p.evaluate(async () => {
         await keyQueue;
@@ -134,6 +159,7 @@ async function test() {
           "-File",
           path.resolve("tests/foreground.ps1"),
           String(pid),
+          String(custom ? 117 : 120),
         ],
         { windowsHide: true, stdio: "inherit" },
       );
@@ -177,26 +203,27 @@ async function test() {
     await p.fill("#marketSearch", "exaltado");
     await p.selectOption("#marketCategory", "Currency");
     await p.selectOption("#sortMarket", "desc");
-    await p.click('[data-setprice="Exalted Orb"]');
-    await p.fill("#manualPrice", String(exalted * 2));
-    await p.click("[data-act=manualPrice]");
     assert.equal(
-      await p.evaluate(() => lookup("Exalted Orb").priceOrigin),
-      "manual",
+      await p
+        .locator(
+          "#manualPrice,#manualName,#diagnostics,[data-setprice],[data-clearprice]",
+        )
+        .count(),
+      0,
     );
-    assert.deepEqual(
-      await p.evaluate(() => ({
-        map: session().maps[0],
-        profit: EFT.stats(rows()).net,
-      })),
-      before,
+    assert.match(await p.innerText("#priceList"), /Exalted Orb/);
+    assert.equal(
+      await p.locator("#marketCategory option").count(),
+      1 +
+        (await p.evaluate(
+          () => MarketView.availableCategories(catalog()).length,
+        )),
     );
-    await p.click('[data-clearprice="Exalted Orb"]');
     assert.equal(await p.evaluate(() => lookup("Exalted Orb").price), exalted);
     await p.click("[data-act=all]");
     assert.deepEqual(await p.evaluate(() => session().maps[0]), before.map);
     console.log(
-      "OK filtro, preço manual, restauração e rentabilidade congelada",
+      "OK filtro, catálogo somente leitura e rentabilidade congelada",
     );
     await p.selectOption("#headerLeague", "Standard");
     await p.click("#accept");
@@ -227,7 +254,23 @@ async function test() {
   });
   await launch(async (p) => {
     assert.equal(await p.inputValue("#headerLeague"), season);
+    await p.click('[data-page="6"]');
+    assert.equal(await p.innerText("#installed"), "1.2.5");
+    if (
+      !(await p.evaluate(() => window.__TAURI__.core.invoke("update_info")))
+        .configured
+    ) {
+      await p.click("[data-update=check]");
+      await p.waitForFunction(() =>
+        document
+          .querySelector("#updateStatus")
+          .textContent.includes("não configuradas"),
+      );
+      assert.equal(await p.isVisible("[data-update=install]"), false);
+      console.log("OK atualização sem repositório ou chave bloqueada");
+    }
     await p.click('[data-page="2"]');
+    assert.equal(await p.locator("[data-slot]").count(), 5);
     assert.equal(await p.innerText("#timer"), "00:01:00");
     assert.equal(
       await p.evaluate(() => catalog().find((x) => x.id === "exalted").price),

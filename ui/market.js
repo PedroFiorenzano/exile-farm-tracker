@@ -33,7 +33,7 @@ const MarketView = (() => {
             : "data indisponível"))
     );
   }
-  function list(market = {}, manual = {}) {
+  function list(market = {}) {
     const index = new Map();
     for (const category of Pricing.categories) {
       const rec = market[category];
@@ -51,22 +51,6 @@ const MarketView = (() => {
             stale: !fresh,
           });
       }
-    }
-    for (const x of Object.values(manual)) {
-      const key = norm(x.name),
-        auto = index.get(key);
-      index.set(key, {
-        ...auto,
-        name: x.name,
-        manualName: x.name,
-        price: x.price,
-        quotedAt: x.quotedAt ?? null,
-        priceOrigin: "manual",
-        source: "Manual",
-        category: auto?.category || "Manual",
-        automatic: auto?.price,
-        stale: false,
-      });
     }
     const divine = index.get("divine orb");
     index.set("divine orb", {
@@ -95,11 +79,7 @@ const MarketView = (() => {
   }
   function select(items, term, filter, order) {
     const filtered = FarmTools.search(items, term).filter(
-      (x) =>
-        !filter ||
-        (filter === "Manual"
-          ? x.priceOrigin === "manual"
-          : x.category === filter),
+      (x) => !filter || x.category === filter,
     );
     return filtered.sort((a, b) =>
       order === "desc"
@@ -109,15 +89,55 @@ const MarketView = (() => {
           : a.name.localeCompare(b.name, "pt-BR"),
     );
   }
-  return { age, stamp, provenance, list, equivalents, select };
+  const categoryNames = {
+    Currency: "Currency",
+    Fragments: "Fragmentos",
+    Abyss: "Abismo",
+    Essences: "Essências",
+    SoulCores: "Núcleos de alma",
+    Idols: "Ídolos",
+    Runes: "Runas",
+    Ritual: "Ritual",
+    Expedition: "Expedição",
+    Delirium: "Delírio",
+    Breach: "Breach",
+    Verisium: "Verisium",
+    Forgemarks: "Marcas de forja",
+    UncutGems: "Gemas brutas",
+    LineageSupportGems: "Gemas de suporte de linhagem",
+  };
+  const decimals = new Intl.NumberFormat("pt-BR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  function money(n) {
+    if (!Number.isFinite(n)) return "Sem cotação";
+    if (n > 0 && n < 0.01) return "< 0,01";
+    if (n < 0 && n > -0.01) return "> -0,01";
+    return decimals.format(n === 0 ? 0 : n);
+  }
+  function availableCategories(items) {
+    const present = new Set(
+      items.filter((i) => i.priceOrigin !== "reference").map((i) => i.category),
+    );
+    return Pricing.categories.filter((k) => present.has(k));
+  }
+  return {
+    age,
+    stamp,
+    provenance,
+    list,
+    equivalents,
+    select,
+    money,
+    availableCategories,
+    categoryNames,
+  };
 })();
 if (typeof module !== "undefined") module.exports = MarketView;
 function marketTools() {
   return (
     '<div class="row marketTools"><input type="search" class="grow" placeholder="Pesquisar currency ou material" aria-label="Pesquisar no mercado" id="marketSearch"><select id="marketCategory" aria-label="Filtrar categoria"><option value="">Todas as categorias</option>' +
-    [...categories, "Manual"]
-      .map((c) => "<option>" + c + "</option>")
-      .join("") +
     '</select><select id="sortMarket" aria-label="Ordenação"><option value="name">Nome A–Z</option><option value="desc">Maior valor</option><option value="asc">Menor valor</option></select></div><div id="priceList"></div>'
   );
 }
@@ -127,6 +147,17 @@ function drawPrices(reset = false) {
   if (reset) pricePage = 0;
   const items = catalog(),
     convert = MarketView.equivalents(items);
+  const select = $("#marketCategory"),
+    previous = select.value,
+    keys = MarketView.availableCategories(items);
+  if (select.dataset.keys !== keys.join(",")) {
+    select.replaceChildren(
+      new Option("Todas as categorias", ""),
+      ...keys.map((k) => new Option(MarketView.categoryNames[k], k)),
+    );
+    select.dataset.keys = keys.join(",");
+    if (keys.includes(previous)) select.value = previous;
+  }
   const filtered = MarketView.select(
     items,
     $("#marketSearch").value,
@@ -139,28 +170,12 @@ function drawPrices(reset = false) {
   const rows = filtered
     .slice(pricePage * size, pricePage * size + size)
     .map((x) => {
-      const manual = x.priceOrigin === "manual";
-      const edit =
-        x.priceOrigin === "reference"
-          ? ""
-          : '<button data-setprice="' +
-            esc(x.name) +
-            '">' +
-            (manual ? "Editar" : "Definir preço") +
-            "</button>";
-      const clear = manual
-        ? '<button data-clearprice="' +
-          esc(x.name) +
-          '">' +
-          (x.automatic === undefined ? "Remover" : "Restaurar automático") +
-          "</button>"
-        : "";
       return (
         "<tr><td>" +
         iconTag(x.image) +
         esc(x.name) +
         "<small>" +
-        esc(x.category) +
+        esc(MarketView.categoryNames[x.category]) +
         " · " +
         esc(x.source) +
         "</small><small>" +
@@ -174,16 +189,13 @@ function drawPrices(reset = false) {
               "</td>",
           )
           .join("") +
-        "<td>" +
-        edit +
-        clear +
-        "</td></tr>"
+        "</tr>"
       );
     })
     .join("");
   $("#priceList").innerHTML = !filtered.length
-    ? "<p>Nenhum item com cotação para este filtro. Consulte outra categoria ou informe o preço manual.</p>"
-    : '<div class="marketTable"><table><thead><tr><th>Item e origem</th><th>Divine</th><th>Exalted</th><th>Chaos</th><th>Preço manual</th></tr></thead><tbody>' +
+    ? "<p>Nenhum item com cotação para este filtro.</p>"
+    : '<div class="marketTable"><table><thead><tr><th>Item e origem</th><th>Divine</th><th>Exalted</th><th>Chaos</th></tr></thead><tbody>' +
       rows +
       '</tbody></table></div><div class="row"><button data-turn="-1" ' +
       (!pricePage ? "disabled" : "") +
@@ -196,43 +208,4 @@ function drawPrices(reset = false) {
       '</small><button data-turn="1" ' +
       (pricePage === last ? "disabled" : "") +
       ">Próxima</button></div>";
-}
-function manualAction(a) {
-  if (a.turn) {
-    pricePage += Number(a.turn);
-    drawPrices();
-    return;
-  }
-  const item = lookup(a.setprice || a.clearprice || $("#manualName").value);
-  if (a.setprice) {
-    $("#manualName").value = item.name;
-    $("#manualPrice").value = item.price;
-    $("#manualPrice").focus();
-    $("#manualPrice").select();
-    return;
-  }
-  if (a.clearprice) {
-    if (!item?.manualName) return;
-    delete db.manual[db.league][item.manualName];
-  } else {
-    const name = item?.name || $("#manualName").value.trim(),
-      raw = $("#manualPrice").value,
-      price = Number(raw);
-    if (
-      !name ||
-      name in Object.prototype ||
-      raw === "" ||
-      !Number.isFinite(price) ||
-      price < 0
-    )
-      throw Error("Informe nome e preço válidos");
-    if (item?.priceOrigin === "reference")
-      throw Error("Divine Orb é a referência fixa de 1 D.");
-    (db.manual[db.league] ??= {})[name] = { name, price, quotedAt: Date.now() };
-  }
-  if (!save()) return;
-  $("#manualName").value = "";
-  $("#manualPrice").value = "";
-  refreshPrices();
-  toast(a.clearprice ? "Preço manual removido" : "Preço manual salvo");
 }

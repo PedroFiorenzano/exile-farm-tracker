@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod shortcuts;
+mod updates;
 use reqwest::{header, Client};
 use serde_json::{json, Value};
 
@@ -110,9 +111,15 @@ async fn market(league: String, category: String, etag: Option<String>) -> Resul
 }
 fn main() {
     tauri::Builder::default()
+        .manage(updates::Pending::default())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             shortcuts::configure_keys,
+            updates::update_info,
+            updates::check_release,
+            updates::install_release,
+            updates::open_releases,
             market,
             leagues,
             contact_configured

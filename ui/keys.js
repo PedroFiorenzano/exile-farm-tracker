@@ -41,6 +41,7 @@ function bindKeys(keys) {
   const channel = new core.Channel();
   channel.onmessage = ([i, ms]) => {
     if (
+      Updates.installing ||
       store.blocked ||
       capturing ||
       $("#decision").open ||

@@ -42,3 +42,12 @@ dialog .row{justify-content:flex-end;margin-top:22px}
 #quoteStatus[data-status="Atualizado"]{color:var(--green)}
 #quoteStatus[data-status="Offline"],#quoteStatus[data-status="Indisponível"]{color:var(--red)}
 #quoteStatus[data-status="Desatualizado"],#quoteStatus[data-status="Parcialmente disponível"]{color:var(--gold)}
+
+.updates{margin-top:12px}
+.updates strong,#updateStatus{color:var(--gold)}
+#releaseNotes{white-space:pre-wrap;overflow-wrap:anywhere;max-height:15rem;overflow:auto;line-height:1.55;margin-bottom:12px}
+#transfer progress{width:100%;accent-color:var(--gold)}
+#marketMessage:empty{display:none}
+.marketTable td:nth-child(n+2),.marketTable th:nth-child(n+2){text-align:right}
+[data-size]{color:var(--gold)}
+[data-session-size]{max-width:140px}

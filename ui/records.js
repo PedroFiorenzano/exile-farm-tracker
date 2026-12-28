@@ -124,7 +124,7 @@ function entryLine(e, i) {
     iconTag(e.image) +
       esc(e.name) +
       "<br><small>" +
-      fmt(e.qty) +
+      e.qty.toLocaleString("pt-BR",{maximumFractionDigits:8}) +
       " × " +
       fmt(e.price) +
       " D/un. · " +

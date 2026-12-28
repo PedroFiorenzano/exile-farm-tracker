@@ -14,13 +14,7 @@ const $ = (s) => document.querySelector(s),
           "'": "&#39;",
         })[c],
     ),
-  fmt = (n) =>
-    n !== 0 && Math.abs(n) < 0.00000001
-      ? Number(n).toExponential(3).replace(".", ",")
-      : Number(n).toLocaleString("pt-BR", {
-          maximumFractionDigits: Math.abs(n) < 1 ? 8 : 3,
-          minimumFractionDigits: 2,
-        }),
+  fmt = MarketView.money,
   clock = (n) =>
     [Math.floor(n / 3600), Math.floor((n % 3600) / 60), Math.floor(n % 60)]
       .map((x) => String(x).padStart(2, "0"))
@@ -80,7 +74,7 @@ const prices = Pricing.service({
     getItem: (k) => localStorage.getItem(k),
     setItem: (k, v) => localStorage.setItem(k, v),
   },
-  commit: () => save(),
+  commit: () => !Updates.installing && save(),
   notify: refreshPrices,
   invoke: (args) => {
     if (!navigator.onLine) throw Error("Sem conexão de rede");
@@ -107,7 +101,7 @@ function updateStatus() {
     .filter(Boolean)
     .join(" ");
   document
-    .querySelectorAll('[data-begin], [data-act="manualPrice"]')
+    .querySelectorAll("[data-begin]")
     .forEach((b) => (b.disabled = !chosen));
   pendingSettings();
   refreshPrices();
@@ -214,7 +208,7 @@ function rows() {
     .flatMap((s) => s.maps);
 }
 function catalog() {
-  return MarketView.list(db.market[db.league], db.manual[db.league]);
+  return MarketView.list(db.market[db.league]);
 }
 function pauseActive() {
   const d = draft();
@@ -222,7 +216,7 @@ function pauseActive() {
     FarmTools.set(d, FarmTools.elapsed(d));
   }
 }
-function begin(id) {
+function begin(id, size) {
   pauseActive();
   const st = db.strategies.find((x) => x.id === id);
   const s = {
@@ -231,7 +225,7 @@ function begin(id) {
     name: st.name,
     league: db.league,
     character: db.character,
-    target: st.target,
+    target: size || st.target,
     preset: structuredClone(st.preset),
     maps: [],
     created: new Date().toISOString(),
@@ -314,7 +308,7 @@ function farm() {
 }
 function strategies() {
   const st = db.strategies.find((x) => x.id === editStrategy);
-  return `<div class="columns"><div class="panel"><h3>${st ? "Editar" : "Criar"} estratégia</h3><label>Nome personalizado</label><input id="stName" class="wide" value="${esc(st?.name || "")}"><label>Mecânicas</label>${mechanics.map((m) => `<label class="chip"><input type="checkbox" name="mech" value="${m}" ${st?.mechanics.includes(m) ? "checked" : ""}> ${m}</label>`).join("")}<div class="row"><div><label>Mapas por sessão</label><input id="stTarget" type="number" min="1" max="100" value="${st?.target || 10}"></div><div><label>Tier</label><input id="stTier" type="number" min="1" max="20" value="${st?.tier || 15}"></div></div><label>Modificadores e preparação</label><textarea id="stNotes" rows="3">${esc(st?.notes || "")}</textarea><label>Custos recorrentes (nome; quantidade; preço em Divine; mapas por uso — uma linha por material)</label><textarea id="stPreset" rows="4" placeholder="Tablet de Ritual;1;2;10&#10;Waystone T15;1;0.1;1">${esc((st?.preset || []).map((e) => `${e.name};${e.originalQty ?? e.qty};${e.price};${e.uses || 1}`).join("\n"))}</textarea><button class="goldbtn" data-act="saveStrategy">Salvar estratégia</button> <button data-act="clearStrategy">Nova</button></div><div class="panel"><h3>Estratégias disponíveis</h3>${db.strategies.map((st) => line(`${esc(st.name)} <small>${esc(st.mechanics.join(" + "))} · ${st.target} mapas</small>`, `<button data-begin="${st.id}">Iniciar</button> <button data-edit="${st.id}">Editar</button> <button data-duplicate="${st.id}">Duplicar</button> <button data-share="${st.id}">Exportar</button>`)).join("")}<h3 style="margin-top:18px">Sessões da liga</h3>${db.sessions
+  return `<div class="columns"><div class="panel"><h3>${st ? "Editar" : "Criar"} estratégia</h3><label>Nome personalizado</label><input id="stName" class="wide" value="${esc(st?.name || "")}"><label>Mecânicas</label>${mechanics.map((m) => `<label class="chip"><input type="checkbox" name="mech" value="${m}" ${st?.mechanics.includes(m) ? "checked" : ""}> ${m}</label>`).join("")}<div class="row"><div><label>Mapas por sessão</label><div class="row"><button data-size="5">5 mapas</button><button data-size="10">10 mapas</button><input id="stTarget" type="number" min="1" max="100" value="${st?.target || 10}" style="width:78px" aria-label="Quantidade personalizada"></div></div><div><label>Tier</label><input id="stTier" type="number" min="1" max="20" value="${st?.tier || 15}"></div></div><label>Modificadores e preparação</label><textarea id="stNotes" rows="3">${esc(st?.notes || "")}</textarea><label>Custos recorrentes (nome; quantidade; preço em Divine; mapas por uso — uma linha por material)</label><textarea id="stPreset" rows="4" placeholder="Tablet de Ritual;1;2;10&#10;Waystone T15;1;0.1;1">${esc((st?.preset || []).map((e) => `${e.name};${e.originalQty ?? e.qty};${e.price};${e.uses || 1}`).join("\n"))}</textarea><button class="goldbtn" data-act="saveStrategy">Salvar estratégia</button> <button data-act="clearStrategy">Nova</button></div><div class="panel"><h3>Estratégias disponíveis</h3>${db.strategies.map((st) => line(`${esc(st.name)} <small>${esc(st.mechanics.join(" + "))} · ${st.target} mapas</small>`, `<select data-session-size aria-label="Mapas nesta sessão">${[...new Set([5, 10, st.target])].map((n) => `<option value="${n}" ${n === st.target ? "selected" : ""}>${n} mapas</option>`).join("")}</select> <button data-begin="${st.id}">Iniciar</button> <button data-edit="${st.id}">Editar</button> <button data-duplicate="${st.id}">Duplicar</button> <button data-share="${st.id}">Exportar</button>`)).join("")}<h3 style="margin-top:18px">Sessões da liga</h3>${db.sessions
     .filter((s) => s.league === db.league)
     .map((s) =>
       line(
@@ -359,11 +353,9 @@ function history() {
 const categories = Pricing.categories;
 function market() {
   return (
-    '<div class="panel"><h3>Mercado · ' +
-    esc(db.league) +
-    '</h3><p class="muted">PoE.ninja · Estimativas em Divine. Cache mínimo de uma hora por categoria.</p><div class="row"><button data-act="all" class="goldbtn">Atualizar cotações</button><select id="category">' +
-    categories.map((c) => "<option>" + c + "</option>").join("") +
-    '</select><button data-act="refresh">Atualizar categoria</button><button data-act="leagues">Consultar ligas</button></div><div id="lastQuote"></div><p id="marketMessage" role="status"></p><small id="support"></small><details><summary>Detalhes técnicos</summary><pre id="diagnostics"></pre></details><h3>Preço manual</h3><div class="row"><input id="manualName" placeholder="Nome da currency" list="marketNames"><datalist id="marketNames"></datalist><input id="manualPrice" type="number" min="0" step="any" placeholder="Divine/un."><button data-act="manualPrice">Salvar preço</button></div>' +
+    '<div class="panel"><div class="row"><div class="grow"><h3>Mercado · ' +
+    esc(db.league || "Selecione uma liga") +
+    '</h3><small id="lastQuote"></small></div><button class="goldbtn" data-act="all">Atualizar cotações</button></div><p id="marketMessage" role="status"></p>' +
     marketTools() +
     "</div>"
   );
@@ -375,7 +367,7 @@ function goals() {
   return `<div class="panel"><h3>Meta de patrimônio</h3><label>Objetivo</label><input id="goalName" value="${esc(g.name)}"><label>Preço alvo (Divine)</label><input id="goalTarget" type="number" min="0" value="${g.target}"><label>Patrimônio atual (Divine)</label><input id="goalCurrent" type="number" min="0" value="${g.current}"><button data-act="goal">Salvar meta</button><div class="bar" style="margin-top:16px"><i style="width:${Math.min(100, (g.current / Math.max(1, g.target)) * 100)}%"></i></div>${line("Faltam", fmt(left) + " D")}${line("Horas estimadas", s.h > 0 ? fmt(left / s.h) + " h" : "Sem dados suficientes")}</div>`;
 }
 function settings() {
-  return `<div class="panel"><h3>Configurações</h3><label for="league">Liga para novos farms</label><select id="league"></select> <button data-act="leagues">Consultar ligas</button><label>Personagem / build</label><input id="character" value="${esc(db.character)}"><label class="chip"><input type="checkbox" id="confirmReset" ${db.confirmReset !== false ? "checked" : ""}> Solicitar confirmação antes de zerar o cronômetro</label>${shortcutPanel()}<p class="pending" id="pending"></p><button data-act="settings">Salvar</button><h3 style="margin-top:20px">Backup e portabilidade</h3><button data-act="backup">Exportar JSON</button> <button data-act="import">Importar JSON / estratégia</button><button data-act="recover">Restaurar cópia anterior</button> <button data-act="previous">Exportar cópia anterior</button><input type="file" id="file" accept=".json" hidden><p class="muted">Dados locais neste dispositivo. Exporte backups regularmente. Não há sincronização automática.</p></div>`;
+  return `<div class="panel"><h3>Configurações</h3><label for="league">Liga para novos farms</label><select id="league"></select> <button data-act="leagues">Consultar ligas</button><label>Personagem / build</label><input id="character" value="${esc(db.character)}"><label class="chip"><input type="checkbox" id="confirmReset" ${db.confirmReset !== false ? "checked" : ""}> Solicitar confirmação antes de zerar o cronômetro</label>${shortcutPanel()}<p class="pending" id="pending"></p><button data-act="settings">Salvar</button><h3 style="margin-top:20px">Backup e portabilidade</h3><button data-act="backup">Exportar JSON</button> <button data-act="import">Importar JSON / estratégia</button><button data-act="recover">Restaurar cópia anterior</button> <button data-act="previous">Exportar cópia anterior</button><input type="file" id="file" accept=".json" hidden><p class="muted">Dados locais neste dispositivo. Exporte backups regularmente. Não há sincronização automática.</p></div>${Updates.panel()}`;
 }
 function render() {
   $("#nav").innerHTML =
@@ -384,7 +376,7 @@ function render() {
         (t, i) =>
           `<button class="${i === page ? "active" : ""}" data-page="${i}">${t}</button>`,
       )
-      .join("") + '<div class="foot">● Armazenamento local<br>v1.2.0</div>';
+      .join("") + '<div class="foot">● Armazenamento local<br>v1.2.5</div>';
   if (store.blocked) {
     $("#marketStatus").hidden = true;
     $("#nav").innerHTML = "";
@@ -403,6 +395,7 @@ function render() {
     settings,
   ][page]();
   updateStatus();
+  Updates.draw();
   restoreForm();
   paintTimer();
 }
@@ -418,12 +411,7 @@ document.addEventListener("input", (e) => {
     drawPrices(true);
     return;
   }
-  if (e.target.id === "manualName") {
-    const found = lookup(e.target.value);
-    $("#manualPrice").placeholder = found
-      ? "Atual " + fmt(found.price) + " D"
-      : "Sem cotação · D/un.";
-  }
+
   if (e.target.dataset.field) {
     editField(e.target);
     return;
@@ -502,7 +490,7 @@ document.addEventListener("change", async (e) => {
     } else if (validate(x)) await restore(x);
     else throw Error("Arquivo inválido");
   } catch (err) {
-    toast(err.message);
+    toast(err.message || String(err));
   }
 });
 document.addEventListener("click", async (e) => {
@@ -512,6 +500,10 @@ document.addEventListener("click", async (e) => {
     d = draft(),
     s = session();
   try {
+    if (a.update) {
+      await Updates.action(a.update);
+      return;
+    }
     if (a.act === "raw") {
       if (store.raw == null) throw Error("Leitura indisponível");
       download("eft-original.json", store.raw);
@@ -532,10 +524,7 @@ document.addEventListener("click", async (e) => {
       await syncLeagues(true);
       return;
     }
-    if (
-      (a.begin || ["manualPrice", "refresh"].includes(a.act)) &&
-      !available(db.league)
-    )
+    if ((a.begin || a.act === "all") && !available(db.league))
       throw Error("Selecione uma liga ativa em Configurações.");
 
     if (a.capture !== undefined) {
@@ -563,8 +552,13 @@ document.addEventListener("click", async (e) => {
       editorAction(a);
       return;
     }
-    if (a.turn || a.setprice || a.clearprice) {
-      manualAction(a);
+    if (a.size) {
+      $("#stTarget").value = a.size;
+      return;
+    }
+    if (a.turn) {
+      pricePage += Number(a.turn);
+      drawPrices();
       return;
     }
     if (a.page !== undefined) {
@@ -579,7 +573,10 @@ document.addEventListener("click", async (e) => {
       return;
     }
     if (a.begin) {
-      begin(a.begin);
+      begin(
+        a.begin,
+        Number(b.parentElement.querySelector("[data-session-size]")?.value),
+      );
       return;
     }
     if (a.resume) {
@@ -777,28 +774,12 @@ document.addEventListener("click", async (e) => {
         db.goal = { name: $("#goalName").value, target, current };
         break;
       }
-      case "manualPrice":
-        manualAction(a);
+      case "all":
+        if (categories.every((k) => Pricing.fresh(db.market[db.league]?.[k])))
+          toast("As cotações já estão atualizadas.");
+        else if (!prices.due()) toast("Aguarde a próxima consulta disponível.");
+        else await loadMarket();
         return;
-      case "refresh":
-      case "all": {
-        const cat = a.act === "refresh" ? $("#category").value : null;
-        const keys = cat ? [cat] : categories;
-        if (keys.every((k) => Pricing.fresh(db.market[db.league]?.[k])))
-          toast("Cotações válidas para esta seleção.");
-        else {
-          await loadMarket(cat);
-          if (
-            prices
-              .report()
-              .rows.some((r) => (!cat || r.category === cat) && r.empty)
-          )
-            toast(
-              "Categoria sem preços. Consulte os detalhes para ver o horário de nova tentativa.",
-            );
-        }
-        return;
-      }
       case "backup":
         download(
           "eft-backup.json",
@@ -831,7 +812,7 @@ document.addEventListener("click", async (e) => {
     render();
     if (a.act === "add") $("#currency")?.focus();
   } catch (err) {
-    toast(err.message);
+    toast(err.message || String(err));
   }
 });
 setInterval(() => {
@@ -852,9 +833,11 @@ window.__TAURI__?.core
   .invoke("contact_configured")
   .then((v) => {
     officialContact = v === true;
+    Updates.draw();
     if (!store.blocked) refreshPrices();
   })
   .catch(() => {});
+Updates.initialize();
 initKeys();
 syncLeagues(false, true);
 setInterval(() => {

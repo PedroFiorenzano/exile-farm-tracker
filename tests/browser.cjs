@@ -100,12 +100,23 @@ async function run() {
     );
     console.log("OK cadastro, rateio, mapa, persistência, largura móvel");
     await tab(4);
-    await p.fill("#manualName", "Item");
-    await p.fill("#manualPrice", "0.0001");
-    await act("manualPrice");
-    assert.match(await p.innerText("#main"), /0,0001 D/);
+    assert.equal(
+      await p
+        .locator(
+          "#manualPrice,#manualName,#diagnostics,[data-setprice],[data-clearprice]",
+        )
+        .count(),
+      0,
+    );
     await tab(1);
     await click("[data-begin]");
+    await p.fill("#currency", "Item sem preço");
+    await p.fill("#price", "0.0001");
+    await p.fill("#qty", "1000");
+    assert.match(await p.innerText("#quotePreview"), /< 0,01 D.*0,10 D/);
+    await act("add");
+    assert.equal(await p.evaluate(() => draft().entries[0].price), 0.0001);
+    await click("[data-remove]");
     await act("toggle");
     assert.match(await p.innerText("[data-act=toggle]"), /Pausar/);
     await act("toggle");
@@ -149,6 +160,12 @@ async function run() {
       "OK captura, conflito, atalhos desativados, edição e rascunhos",
     );
     const old = await db();
+    await require("./version.cjs")(p, tab, act, click);
+    await p.evaluate((value) => {
+      db = value;
+      save();
+      render();
+    }, old);
     await p.evaluate(async () => {
       const real = Date.now;
       Date.now = () => real() + 3600001;
@@ -170,7 +187,7 @@ async function run() {
     await click("#accept");
     assert.equal((await db()).sessions.at(-1).league, "old");
     await tab(4);
-    assert.doesNotMatch(await p.innerText("#main"), /0,0001 D/);
+    assert.doesNotMatch(await p.innerText("#main"), /Item sem preço/);
     await tab(3);
     assert.equal(await p.locator("[data-mapedit]").count(), 0);
     await p.selectOption("#archive", "old");
