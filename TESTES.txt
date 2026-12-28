@@ -1,27 +1,49 @@
-EFT 1.0.1 — 28/12/2026 — Windows x64
+EFT 1.0.2 — 28/12/2026 — Windows x64
 
-npm test
-11 aprovados, 0 falhas. Inclui os cinco testes originais e seis testes de regressão.
-Cobertura adicional de cache, 304, ETag, 429, Retry-After, falhas, concorrência,
-validação de dados, filtros por mapa e exportação CSV.
+Reprodução no executável nativo 1.0.1, em perfil isolado
+Após salvar a liga sem contato, Consultar ligas indicou intervalo de consulta.
+Atualizar categoria foi interrompido no JavaScript pela exigência do contato.
+O catálogo manteve apenas Divine Orb. O mesmo WebView, chamando diretamente
+o comando market, recebeu e converteu as 53 linhas de Currency. A ponte e as
+permissões funcionaram. Selecionar no formulário não alterava a liga aplicada
+antes de salvar, sem indicar a alteração pendente.
 
-npm run test:ui
-Aprovado no Microsoft Edge com Playwright, origem isolada e ponte Tauri simulada.
-Criação de estratégia, rateio, conclusão, 18,00 D/h, persistência, largura de 390 px,
-preço fracionário, liga encerrada, preservação da sessão, isolamento do catálogo,
-histórico, importação inválida, falha de gravação e recuperação de dados ilegíveis.
+Automação
+npm test — 19 aprovados, 0 falhas. Inclui filas, isolamento, ausência de contato
+nos parâmetros, cache vazio, referências, expiração, ETag, 304 e 429.
+npm run test:ui — aprovado no Edge com ponte simulada. Exercita criação, rateio,
+mapas, persistência, largura de 390 px, mudanças de temporada, histórico,
+importação, recuperação, cache malformado e falha de armazenamento.
+cargo test --offline — teste de rejeição de contatos inválidos aprovado.
+A consulta Rust isolada marcada como opcional não participa da execução padrão.
+npm run build — release compilada e instalador NSIS x64 gerado.
 
-Em src-tauri, cargo test --locked --offline -- --ignored --nocapture
-1 aprovado. A opção offline afeta a resolução de dependências pelo Cargo.
-O teste fez uma chamada HTTPS real do comando Rust ao endpoint de ligas.
-HTTP 200, seis ligas. Primeira entrada observada em 28/12/2026, Conquerors of Wraeclast.
-Os testes não dependem de nomes ou quantidades fixas de ligas.
+Validação nativa com Playwright controlando WebView2 no EXE release do Tauri
+O roteiro npm run test:native usa um perfil temporário e duas inicializações.
+A consulta real passou pelo JavaScript, IPC Tauri, Rust e HTTPS. As repetições
+durante o desenvolvimento também reutilizaram o perfil isolado para aproveitar
+respostas válidas. Uma verificação inicial lia o relógio antes do fechamento
+assíncrono do modal. O teste agora aguarda o resultado. Na reexecução com
+intervalo de falha ainda ativo, Currency permaneceu indisponível até nova
+inicialização do perfil de teste sem o bloqueio simulado.
 
-npm run build
-Compilação release concluída e instalador NSIS x64 gerado.
+Resultados observados durante a validação
+- Conquerors of Wraeclast e Standard foram as duas opções de liga aplicáveis.
+- Temporada com 695 nomes no catálogo, 53 registros Currency, 15/15 categorias.
+- Standard com 50 nomes no catálogo, 19 registros Currency, 10/15 categorias.
+  Fragments, Idols, Expedition, Breach e Forgemarks responderam HTTP 200 sem
+  preços utilizáveis. Não foram marcadas como atualizadas.
+- Exalted Orb em D/un. na amostra, 0,002857 na temporada e 0,03793627 em Standard.
+  Os valores e contagens são observações, não parâmetros fixos da aplicação.
+- Verificados seleção pendente, troca, pausa, preservação de liga e retomada.
+- Verificados prévia, registro, cancelamento e confirmação de zerar preservando
+  o drop, confirmação desabilitada após reinicialização e Dashboard sem controles
+  de registro nem cronômetro.
+- Verificado cache vazio em Currency e indisponibilidade induzida pelo modo
+  offline do WebView2, mantendo outras categorias. A rede do sistema não foi
+  desligada. Cache vazio recuperado com conexão disponível.
 
 Limites
-O teste Edge não valida a ponte IPC nativa. O instalador não foi executado.
-O perfil real do usuário não foi usado nos testes. A cópia externa foi verificada
-por hash, sem restaurá-la sobre o perfil. A validação completa das categorias e
-a atualização automática de cotações seguem planejadas para a versão 1.2.0.
+O instalador não foi executado. O perfil real não foi alterado pelos testes.
+O contato oficial continua pendente e a compilação foi feita sem endereço.
+A atualização periódica de preços permanece no roadmap da 1.2.0.

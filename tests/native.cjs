@@ -1,0 +1,169 @@
+const { chromium } = require("playwright"),
+  fs = require("fs"),
+  path = require("path"),
+  os = require("os"),
+  assert = require("assert/strict"),
+  { spawn } = require("child_process");
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), "eft-native-"));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function launch(test) {
+  const file = path.join(profile, "EBWebView", "DevToolsActivePort");
+  if (fs.existsSync(file)) fs.unlinkSync(file);
+  const exe = path.resolve("src-tauri/target/release/exile-farm-tracker.exe");
+  const proc = spawn(exe, [], {
+    windowsHide: true,
+    env: {
+      ...process.env,
+      WEBVIEW2_USER_DATA_FOLDER: profile,
+      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:
+        "--remote-debugging-port=0 --remote-debugging-address=127.0.0.1",
+    },
+  });
+  let browser;
+  try {
+    for (let i = 0; i < 100 && !fs.existsSync(file); i++) await sleep(100);
+    if (!fs.existsSync(file))
+      throw Error(
+        "Perfil isolado indisponível " +
+          profile +
+          " " +
+          fs.readdirSync(profile),
+      );
+    const port = fs.readFileSync(file, "utf8").split("\n")[0].trim();
+    browser = await chromium.connectOverCDP("http://127.0.0.1:" + port);
+    const ctx = browser.contexts()[0],
+      p = ctx.pages()[0] || (await ctx.waitForEvent("page"));
+    p.setDefaultTimeout(12000);
+    p.on("pageerror", (e) => console.error("WebView", e.message));
+    await p.waitForSelector("#nav button");
+    await test(p);
+  } finally {
+    await browser?.close();
+    if (proc.exitCode === null) {
+      const quit = new Promise((r) => proc.once("exit", r));
+      proc.kill();
+      await quit;
+    }
+    await sleep(1200);
+  }
+}
+async function test() {
+  let season, exalted;
+  const waitMarket = async (p) => {
+    await p.waitForFunction(
+      () => !prices.report().running && !!db.league,
+      null,
+      { timeout: 95000 },
+    );
+    console.log(
+      await p.evaluate(() => ({
+        league: db.league,
+        items: catalog().length,
+        summary: prices.report().summary,
+        details: prices
+          .report()
+          .rows.map((r) => r.category + " " + (r.error || r.count)),
+      })),
+    );
+  };
+  await launch(async (p) => {
+    await p.waitForFunction(
+      () => document.querySelector("#headerLeague").options.length >= 3,
+    );
+    const ids = await p
+      .locator("#headerLeague option")
+      .evaluateAll((xs) => xs.map((x) => x.value));
+    assert.equal(ids.length, 3);
+    season = ids[1];
+    assert.equal(ids[2], "Standard");
+    console.log("Ligas", ids);
+    await p.click('[data-page="6"]');
+    assert.equal(await p.locator("#contact").count(), 0);
+    await p.selectOption("#league", season);
+    assert.match(await p.innerText("#pending"), /pendentes/);
+    assert.equal(await p.inputValue("#headerLeague"), "");
+    await p.click("[data-act=settings]");
+    await waitMarket(p);
+    assert.equal(await p.inputValue("#headerLeague"), season);
+    await p.click('[data-page="1"]');
+    await p.locator("[data-begin]").first().click();
+    assert.ok((await p.locator("#currencies option").count()) > 1);
+    await p.fill("#currency", "Exalted Orb");
+    await p.fill("#qty", "2");
+    exalted = await p.evaluate(
+      () => catalog().find((x) => x.id === "exalted").price,
+    );
+    assert.ok(exalted > 0);
+    assert.match(await p.innerText("#quotePreview"), /PoE.ninja/);
+    await p.click("[data-act=add]");
+    await p.fill("#manualTime", "360");
+    await p.click("[data-act=time]");
+    await p.click("[data-act=reset]");
+    await p.click("#decision [value=cancel]");
+    assert.equal(await p.innerText("#timer"), "00:06:00");
+    await p.click("[data-act=reset]");
+    await p.click("#accept");
+    await p.waitForFunction(
+      () => document.querySelector("#timer").textContent === "00:00:00",
+    );
+    assert.equal(await p.innerText("#timer"), "00:00:00");
+    assert.equal(await p.evaluate(() => draft().entries[0].price), exalted);
+    await p.click('[data-page="0"]');
+    assert.equal(await p.locator("#timer,#currency").count(), 0);
+    await p.click('#main [data-page="2"]');
+    await p.selectOption("#headerLeague", "Standard");
+    await p.click("#accept");
+    await p.waitForFunction(() => db.league === "Standard");
+    await waitMarket(p);
+    const standard = await p.evaluate(
+      () => catalog().find((x) => x.id === "exalted").price,
+    );
+    assert.ok(standard > 0);
+    assert.equal(await p.evaluate(() => db.sessions[0].league), season);
+    assert.equal(await p.evaluate(() => db.active), null);
+    console.log("Exalted por liga (D/un.)", exalted, standard);
+    await p.click('[data-page="6"]');
+    assert.equal(await p.inputValue("#league"), "Standard");
+    await p.uncheck("#confirmReset");
+    await p.click("[data-act=settings]");
+    await p.selectOption("#headerLeague", season);
+    await waitMarket(p);
+    assert.equal(
+      await p.evaluate(() => catalog().find((x) => x.id === "exalted").price),
+      exalted,
+    );
+    await p.click('[data-page="1"]');
+    await p.click("[data-resume]");
+    await p.fill("#manualTime", "60");
+    await p.click("[data-act=time]");
+    await sleep(1000);
+  });
+  await launch(async (p) => {
+    assert.equal(await p.inputValue("#headerLeague"), season);
+    await p.click('[data-page="2"]');
+    assert.equal(await p.innerText("#timer"), "00:01:00");
+    assert.equal(
+      await p.evaluate(() => catalog().find((x) => x.id === "exalted").price),
+      exalted,
+    );
+    await p.click("[data-act=reset]");
+    assert.equal(await p.locator("#decision[open]").count(), 0);
+    assert.equal(await p.innerText("#timer"), "00:00:00");
+    console.log("OK reinício, controles, persistência e retomada");
+    await p.evaluate(() => {
+      db.market[db.league].Currency = { at: Date.now(), items: [] };
+      save();
+    });
+    await p.context().setOffline(true);
+    await p.evaluate(() => loadMarket("Currency"));
+    console.log(await p.evaluate(() => prices.report().rows[0]));
+    assert.equal(await p.evaluate(() => prices.report().rows[0].fresh), false);
+    assert.match(await p.innerText("#quoteStatus"), /Falha/);
+    assert.ok(await p.evaluate(() => catalog().length > 1));
+    console.log("OK cache vazio, falha offline e preservação parcial");
+  });
+}
+test().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

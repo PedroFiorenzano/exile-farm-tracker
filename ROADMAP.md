@@ -1,6 +1,6 @@
 # Exile Farm Tracker
 
-Etapa inicial concluída com Git local, cópia externa dos dados e documentação. A execução autorizada termina na v1.0.1. Cada versão seguinte depende de aprovação.
+Etapa inicial concluída com Git local, cópia externa dos dados e documentação. A v1.0.1 apresentou problemas na validação manual. A execução autorizada termina na corretiva v1.0.2. A v1.1.0 depende de aprovação manual do proprietário.
 
 ## Roadmap aprovado
 
@@ -27,6 +27,14 @@ Etapa inicial concluída com Git local, cópia externa dos dados e documentaçã
 - Isolar históricos e cotações por liga. Nunca usar Standard como substituição silenciosa.
 - Em caso de indisponibilidade ou resposta inválida, manter a última lista válida e informar o usuário.
 
+### V1.0.2 — Correção do mercado e do fluxo de farm
+
+- Carregamento inicial das 15 categorias Exchange e atualização ao trocar de liga antecipados da v1.2.0. Verificação nativa da ponte do WebView ao PoE.ninja.
+- Validação de conteúdo do cache por liga e categoria, diagnóstico de preços indisponíveis e manutenção da entrada manual.
+- Seleção dinâmica apenas da liga temporária Softcore atual e de Standard, quando listadas. Cabeçalho sincronizado, alterações pendentes identificadas e confirmação de pausa com preservação da sessão.
+- Modais do EFT e preferência persistente para zerar apenas o tempo. Dashboard estatístico e Farm ativo operacional.
+- Remoção do contato pessoal da interface e das consultas. Pendência externa de contato oficial via EFT_PUBLIC_CONTACT antes de distribuir publicamente.
+
 ### V1.1.0 — Experiência de uso
 
 - Unificar os controles de iniciar, pausar e retomar o cronômetro em um único botão.
@@ -45,13 +53,10 @@ Etapa inicial concluída com Git local, cópia externa dos dados e documentaçã
 ### V1.2.0 — Mercado inteligente
 
 - Priorizar a integração existente com PoE.ninja.
-- Validar o fluxo completo entre interface, Tauri, Rust e API.
-- Validar todas as categorias econômicas implementadas.
-- Atualizar cotações automaticamente ao iniciar e periodicamente, respeitando os limites e as diretrizes da API.
-- Permitir atualização manual.
-- Identificar preços vencidos.
-- Preservar a última resposta válida.
-- Exibir origem e horário das cotações.
+- Manter testes de integração das categorias, do cache, da origem e do horário dos preços implementados na corretiva.
+- Complementar a atualização inicial e manual com atualização periódica das cotações, respeitando as diretrizes do serviço e preservando a última resposta válida.
+- Avaliar o proxy de cache recomendado pelo PoE.ninja antes da distribuição em escala.
+
 - Permitir remover substituições manuais.
 - Preservar os preços históricos.
 - Não utilizar preços de Standard silenciosamente quando outra liga estiver selecionada.

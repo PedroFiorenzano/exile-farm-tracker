@@ -69,59 +69,62 @@ const leagues = createLeagueService(
     setItem: (k, v) => localStorage.setItem(k, v),
   },
 );
+db.contact = "";
 leagues.initialize(db);
-const available = (league) => leagues.items.some((x) => x.id === league);
+const choices = () => Pricing.selectable(leagues.items);
+const available = (league) => choices().some((x) => x.id === league);
+let officialContact = false;
+const prices = Pricing.service({
+  state: () => db,
+  storage: {
+    getItem: (k) => localStorage.getItem(k),
+    setItem: (k, v) => localStorage.setItem(k, v),
+  },
+  commit: () => save(),
+  notify: refreshPrices,
+  invoke: (args) => {
+    if (!navigator.onLine) throw Error("Sem conexão de rede");
+    if (!window.__TAURI__?.core)
+      throw Error("Ponte Tauri indisponível. Abra o aplicativo instalado.");
+    return window.__TAURI__.core.invoke("market", args);
+  },
+});
+function loadMarket(category = null) {
+  if (available(db.league) && !store.blocked) return prices.load(category);
+}
 function updateStatus() {
   const chosen = available(db.league);
-  const status = $("#marketStatus");
-  status.innerHTML =
-    '<span class="chip">Liga: ' +
-    esc(db.league || "Não selecionada") +
-    "</span> <small>" +
-    (Object.keys(db.market[db.league] || {}).length
-      ? "● Cache de mercado"
-      : "○ Sem cotação online") +
-    "</small>";
-  if (leagues.status)
-    status.innerHTML += '<div role="status">' + esc(leagues.status) + "</div>";
-  if (!chosen)
-    status.innerHTML +=
-      '<button data-page="6">' +
-      (db.league && leagues.items.length
-        ? "Liga indisponível ou encerrada. Selecione uma nova liga"
-        : "Selecionar liga") +
-      "</button>";
+  setOptions($("#headerLeague"), db.league);
   const select = $("#league");
-  if (select) {
-    const selected = select.value || db.league;
-    select.replaceChildren(new Option("Selecione uma liga", ""));
-    leagues.items.forEach((x, i) =>
-      select.add(
-        new Option(
-          (x.name || x.id) + (i === 0 ? " · Temporária atual" : ""),
-          x.id,
-        ),
-      ),
-    );
-    select.value = available(selected) ? selected : "";
-  }
+  if (select)
+    setOptions(select, select.dataset.edited ? select.value : db.league);
+  $("#leagueStatus").textContent = [
+    leagues.status,
+    !chosen && db.league
+      ? db.league + " indisponível ou encerrada. Selecione outra liga."
+      : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
   document
     .querySelectorAll('[data-begin], [data-act="manualPrice"]')
     .forEach((b) => (b.disabled = !chosen));
-  const refresh = $('[data-act="refresh"]');
-  if (refresh) refresh.disabled = busy || !chosen;
+  pendingSettings();
+  refreshPrices();
 }
-async function syncLeagues(manual = false) {
+async function syncLeagues(manual = false, initial = false) {
   if (store.blocked) return;
-  const changed = await leagues.update(db.contact);
-  if (changed || manual) updateStatus();
+  const before = available(db.league);
+  const changed = await leagues.update();
+  if (changed || manual || initial) updateStatus();
   if (manual)
     toast(
       leagues.status ||
         (changed
-          ? "Ligas atualizadas"
-          : "Cache ou intervalo de consulta vigente"),
+          ? "Lista de ligas atualizada"
+          : "A lista de ligas já está atualizada. Para preços, use Atualizar cotações."),
     );
+  if (initial || (!before && available(db.league))) loadMarket();
 }
 function historyRows() {
   return DataEFT.filtered(db.sessions, archive || db.league, filter);
@@ -131,18 +134,18 @@ let page = 0,
   kind = "loot",
   editStrategy = null,
   editMap = null,
-  filter = "",
-  busy = false;
+  filter = "";
 const tabs = [
   "⌂ Dashboard",
   "⚔ Estratégias",
-  "＋ Registrar mapa",
+  "＋ Farm ativo",
   "◷ Histórico",
   "◈ Mercado",
   "◎ Metas",
   "⚙ Configurações",
 ];
 function save(replace = false) {
+  db.contact = "";
   try {
     store.commit(db, replace);
     return true;
@@ -153,21 +156,26 @@ function save(replace = false) {
     return false;
   }
 }
-function restore(x) {
+async function restore(x) {
   if (!validate(x)) throw Error("Backup inválido");
   if (
-    !confirm("Substituir os dados locais? A versão anterior será preservada.")
+    !(await ask(
+      "Restaurar backup?",
+      "A versão atual será substituída e preservada como cópia anterior.",
+      "Restaurar",
+    ))
   )
     return;
   delete x.leagues;
   delete x.leaguesAt;
+  x.contact = "";
   db = x;
   if (!save(true)) return;
   archive = filter = "";
   editMap = editStrategy = null;
   page = 6;
   render();
-  syncLeagues();
+  syncLeagues(false, true);
   toast("Dados restaurados");
 }
 function toast(s) {
@@ -208,12 +216,17 @@ function catalog() {
   const m = db.market[db.league] || {};
   return Object.values({
     ...Object.fromEntries(
-      Object.values(m)
-        .flatMap((x) => x.items || [])
+      categories
+        .map((k) => m[k])
+        .filter(Pricing.usable)
+        .flatMap((c) => {
+          const source = Pricing.fresh(c) ? "PoE.ninja" : "Cotação anterior";
+          return c.items.map((x) => ({ ...x, source }));
+        })
         .map((x) => [x.name, x]),
     ),
     ...(db.manual[db.league] || {}),
-    "Divine Orb": { name: "Divine Orb", price: 1 },
+    "Divine Orb": { name: "Divine Orb", price: 1, source: "Referência" },
   }).sort((a, b) => a.name.localeCompare(b.name));
 }
 function pauseActive() {
@@ -301,14 +314,17 @@ function register() {
   if (!s || s.maps.length >= s.target)
     return '<div class="panel"><h3>Adicionar registro</h3><p>Selecione uma sessão em andamento.</p></div>';
   const cat = catalog();
-  return `<div class="panel"><h3>Adicionar registro</h3><div class="row"><button class="grow ${kind === "cost" ? "goldbtn" : ""}" data-kind="cost">Investimento (custo)</button><button class="grow ${kind === "loot" ? "goldbtn" : ""}" data-kind="loot">Drops (loot)</button></div><div class="row"><div class="grow"><label>Currency ou material</label><input class="wide" id="currency" list="currencies" placeholder="Buscar currency"><datalist id="currencies">${cat.map((x) => `<option value="${esc(x.name)}">`).join("")}</datalist></div><div><label>Quantidade</label><input id="qty" type="number" min="0.001" step="any" value="1" style="width:90px"></div><button class="goldbtn" data-act="add">＋ Adicionar</button></div><label>Preço manual em Divine/un. (somente se necessário)</label><input id="price" type="number" min="0" step="any" placeholder="Automático"><div class="subgrid">${["cost", "loot"].map((k) => `<div><h3>${k === "cost" ? "Investimentos" : "Drops obtidos"}</h3>${d.entries.map((e, i) => (e.kind === k ? line(`${fmt(e.qty)} × ${esc(e.name)}`, `${fmt(e.qty * e.price)} D <button data-remove="${i}" title="Remover">×</button>`) : "")).join("") || '<p class="muted">Nenhum registro</p>'}${line("Total", fmt(sum(d.entries, k)) + " D")}</div>`).join("")}</div><div class="row"><div><label>Mortes</label><input id="deaths" type="number" min="0" value="${d.deaths}" style="width:80px"></div><div class="grow"><label>Observações</label><input class="wide" id="mapNotes" value="${esc(d.notes)}"></div></div><button class="goldbtn wide" style="margin-top:12px" data-act="finish">✓ Finalizar mapa</button></div>`;
+  return `<div class="panel"><h3>Adicionar registro</h3><div class="row"><button class="grow ${kind === "cost" ? "goldbtn" : ""}" data-kind="cost">Investimento (custo)</button><button class="grow ${kind === "loot" ? "goldbtn" : ""}" data-kind="loot">Drops (loot)</button></div><div class="row"><div class="grow"><label>Currency ou material</label><input class="wide" id="currency" list="currencies" placeholder="Buscar currency"><datalist id="currencies">${cat.map((x) => `<option value="${esc(x.name)}">`).join("")}</datalist></div><div><label>Quantidade</label><input id="qty" type="number" min="0.001" step="any" value="1" style="width:90px"></div><button class="goldbtn" data-act="add">＋ Adicionar</button></div><label>Preço manual em Divine/un. (somente se necessário)</label><input id="price" type="number" min="0" step="any" placeholder="Automático"><p id="quotePreview" class="muted" role="status"></p><div class="subgrid">${["cost", "loot"].map((k) => `<div><h3>${k === "cost" ? "Investimentos" : "Drops obtidos"}</h3>${d.entries.map((e, i) => (e.kind === k ? line(`${fmt(e.qty)} × ${esc(e.name)}`, `${fmt(e.qty * e.price)} D <button data-remove="${i}" title="Remover">×</button>`) : "")).join("") || '<p class="muted">Nenhum registro</p>'}${line("Total", fmt(sum(d.entries, k)) + " D")}</div>`).join("")}</div><div class="row"><div><label>Mortes</label><input id="deaths" type="number" min="0" value="${d.deaths}" style="width:80px"></div><div class="grow"><label>Observações</label><input class="wide" id="mapNotes" value="${esc(d.notes)}"></div></div><button class="goldbtn wide" style="margin-top:12px" data-act="finish">✓ Finalizar mapa</button></div>`;
 }
 function dashboard() {
-  const s = stats(rows()),
-    d = draft(),
+  const s = stats(rows());
+  return `<div class="metrics">${metric("Lucro (liga)", fmt(s.net) + " D", "green")}${metric("Divine / hora", fmt(s.h) + " D/h")}${metric("Investimento total", fmt(s.cost) + " D", "red")}${metric("Retorno bruto", fmt(s.loot) + " D", "green")}</div><div class="columns"><div class="panel"><h3>Resumo da sessão (${session()?.maps.length || 0}/${session()?.target || 0})</h3>${session() ? `<h2>${esc(session().name)}</h2><button class="goldbtn" data-page="2">Abrir farm ativo</button>` : '<button class="goldbtn" data-page="1">Escolher estratégia</button>'}${summary(session()?.maps || [])}</div><div class="panel"><h3>Ranking de estratégias</h3>${ranking()}<button data-page="5">Ver metas →</button></div></div>`;
+}
+function farm() {
+  const d = draft(),
     cost = d ? sum(d.entries, "cost") : 0,
     loot = d ? sum(d.entries, "loot") : 0;
-  return `<div class="metrics">${metric("Lucro (liga)", fmt(s.net) + " D", "green")}${metric("Divine / hora", fmt(s.h) + " D/h")}${metric("Investimento total", fmt(s.cost) + " D", "red")}${metric("Retorno bruto", fmt(s.loot) + " D", "green")}</div><div class="columns">${activePanel()}${register()}</div><div class="metrics">${metric("Investimento (mapa)", fmt(cost) + " D", "red")}${metric("Retorno bruto (mapa)", fmt(loot) + " D", "green")}${metric("Lucro líquido (mapa)", fmt(loot - cost) + " D", loot >= cost ? "green" : "red")}${metric("Divine / hora (mapa)", `<span id="liveRate">${fmt(d && seconds(d) ? ((loot - cost) * 3600) / seconds(d) : 0)}</span> D/h`)}</div><div class="columns"><div class="panel"><h3>Resumo da sessão (${session()?.maps.length || 0}/${session()?.target || 0})</h3>${summary(session()?.maps || [])}</div><div class="panel"><h3>Ranking de estratégias</h3>${ranking()}<button data-page="5">Ver metas →</button></div></div>`;
+  return `<div class="columns">${activePanel()}${register()}</div><div class="metrics">${metric("Investimento (mapa)", fmt(cost) + " D", "red")}${metric("Retorno bruto (mapa)", fmt(loot) + " D", "green")}${metric("Lucro líquido (mapa)", fmt(loot - cost) + " D", loot >= cost ? "green" : "red")}${metric("Divine / hora (mapa)", `<span id="liveRate">${fmt(d && seconds(d) ? ((loot - cost) * 3600) / seconds(d) : 0)}</span> D/h`)}</div>`;
 }
 function strategies() {
   const st = db.strategies.find((x) => x.id === editStrategy);
@@ -359,33 +375,15 @@ function mapEditor() {
   if (!r) return "";
   return `<div class="panel"><h3>Editar mapa</h3><label>Tempo em segundos</label><input id="editTime" type="number" value="${r.time}"><label>Registros (tipo; nome; quantidade; preço Divine)</label><textarea id="editEntries" rows="6">${esc(r.entries.map((e) => `${e.kind};${e.name};${e.qty};${e.price}`).join("\n"))}</textarea><button data-act="saveMapEdit">Salvar edição</button></div>`;
 }
-const categories = [
-  "Currency",
-  "Fragments",
-  "Abyss",
-  "Essences",
-  "SoulCores",
-  "Idols",
-  "Runes",
-  "Ritual",
-  "Expedition",
-  "Delirium",
-  "Breach",
-  "Verisium",
-  "Forgemarks",
-  "UncutGems",
-  "LineageSupportGems",
-];
+const categories = Pricing.categories;
 function market() {
-  return `<div class="panel"><h3>Mercado · ${esc(db.league)}</h3><p class="muted">PoE.ninja · estimativas, não vendas garantidas. Cache por categoria de 1 hora.</p><div class="row"><button data-act="leagues" ${busy ? "disabled" : ""}>Consultar ligas</button><select id="category">${categories.map((c) => `<option>${c}</option>`).join("")}</select><button class="goldbtn" data-act="refresh" ${busy ? "disabled" : ""}>Atualizar categoria</button></div><p id="marketMessage"></p>${Object.entries(
-    db.market[db.league] || {},
-  )
-    .map(([k, v]) => line(esc(k), new Date(v.at).toLocaleString("pt-BR")))
-    .join(
-      "",
-    )}<h3>Preço manual</h3><div class="row"><input id="manualName" placeholder="Nome da currency"><input id="manualPrice" type="number" min="0" step="any" placeholder="Divine/un."><button data-act="manualPrice">Salvar preço</button></div>${catalog()
-    .map((x) => line(esc(x.name), fmt(x.price) + " D"))
-    .join("")}</div>`;
+  return (
+    '<div class="panel"><h3>Mercado · ' +
+    esc(db.league) +
+    '</h3><p class="muted">PoE.ninja · Estimativas em Divine. Cache mínimo de uma hora por categoria.</p><div class="row"><button data-act="all" class="goldbtn">Atualizar cotações</button><select id="category">' +
+    categories.map((c) => "<option>" + c + "</option>").join("") +
+    '</select><button data-act="refresh">Atualizar categoria</button><button data-act="leagues">Consultar ligas</button></div><p id="marketMessage" role="status"></p><small id="support"></small><details><summary>Detalhes técnicos</summary><pre id="diagnostics"></pre></details><h3>Preço manual</h3><div class="row"><input id="manualName" placeholder="Nome da currency"><input id="manualPrice" type="number" min="0" step="any" placeholder="Divine/un."><button data-act="manualPrice">Salvar preço</button></div><div id="priceList"></div></div>'
+  );
 }
 function goals() {
   const g = db.goal,
@@ -394,7 +392,7 @@ function goals() {
   return `<div class="panel"><h3>Meta de patrimônio</h3><label>Objetivo</label><input id="goalName" value="${esc(g.name)}"><label>Preço alvo (Divine)</label><input id="goalTarget" type="number" min="0" value="${g.target}"><label>Patrimônio atual (Divine)</label><input id="goalCurrent" type="number" min="0" value="${g.current}"><button data-act="goal">Salvar meta</button><div class="bar" style="margin-top:16px"><i style="width:${Math.min(100, (g.current / Math.max(1, g.target)) * 100)}%"></i></div>${line("Faltam", fmt(left) + " D")}${line("Horas estimadas", s.h > 0 ? fmt(left / s.h) + " h" : "Sem dados suficientes")}</div>`;
 }
 function settings() {
-  return `<div class="panel"><h3>Configurações</h3><label for="league">Liga para novos farms</label><select id="league"></select> <button data-act="leagues">Consultar ligas</button><label>Personagem / build</label><input id="character" value="${esc(db.character)}"><label>Contato para User-Agent da API (e-mail ou URL)</label><input id="contact" value="${esc(db.contact)}"><button data-act="settings">Salvar</button><h3 style="margin-top:20px">Backup e portabilidade</h3><button data-act="backup">Exportar JSON</button> <button data-act="import">Importar JSON / estratégia</button><button data-act="recover">Restaurar cópia anterior</button> <button data-act="previous">Exportar cópia anterior</button><input type="file" id="file" accept=".json" hidden><p class="muted">Dados locais neste dispositivo. Exporte backups regularmente. Não há sincronização automática.</p></div>`;
+  return `<div class="panel"><h3>Configurações</h3><label for="league">Liga para novos farms</label><select id="league"></select> <button data-act="leagues">Consultar ligas</button><label>Personagem / build</label><input id="character" value="${esc(db.character)}"><label class="chip"><input type="checkbox" id="confirmReset" ${db.confirmReset !== false ? "checked" : ""}> Solicitar confirmação antes de zerar o cronômetro</label><p class="pending" id="pending"></p><button data-act="settings">Salvar</button><h3 style="margin-top:20px">Backup e portabilidade</h3><button data-act="backup">Exportar JSON</button> <button data-act="import">Importar JSON / estratégia</button><button data-act="recover">Restaurar cópia anterior</button> <button data-act="previous">Exportar cópia anterior</button><input type="file" id="file" accept=".json" hidden><p class="muted">Dados locais neste dispositivo. Exporte backups regularmente. Não há sincronização automática.</p></div>`;
 }
 function render() {
   $("#nav").innerHTML =
@@ -403,17 +401,19 @@ function render() {
         (t, i) =>
           `<button class="${i === page ? "active" : ""}" data-page="${i}">${t}</button>`,
       )
-      .join("") + '<div class="foot">● Armazenamento local<br>v1.0.1</div>';
+      .join("") + '<div class="foot">● Armazenamento local<br>v1.0.2</div>';
   if (store.blocked) {
+    $("#marketStatus").hidden = true;
     $("#nav").innerHTML = "";
     $("#main").innerHTML =
       '<div class="panel"><h3>Recuperação de dados</h3><p>Não foi possível ler os dados. A gravação está bloqueada. Exporte o original antes de recuperar.</p><button data-act="raw">Exportar original</button> <button data-act="recover">Restaurar cópia anterior</button> <button data-act="import">Importar backup</button><input id="file" type="file" accept=".json" hidden></div>';
     return;
   }
+  $("#marketStatus").hidden = false;
   $("#main").innerHTML = [
     dashboard,
     strategies,
-    () => `<div class="columns">${activePanel()}${register()}</div>`,
+    farm,
     history,
     market,
     goals,
@@ -428,23 +428,10 @@ function download(name, content, type = "application/json") {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
-async function request(league, category) {
-  if (!db.contact.trim())
-    throw Error(
-      "Informe um contato nas configurações antes de consultar a API.",
-    );
-  if (window.__TAURI__?.core)
-    return window.__TAURI__.core.invoke("market", {
-      league,
-      category,
-      contact: db.contact,
-    });
-  throw Error(
-    "Consulta online disponível no aplicativo Tauri compilado; use preços manuais nesta prévia local.",
-  );
-}
-
 document.addEventListener("input", (e) => {
+  if (["currency", "price", "qty"].includes(e.target.id)) previewPrice();
+  if (["character", "confirmReset", "league"].includes(e.target.id))
+    pendingSettings();
   const d = draft();
   if (e.target.id === "deaths" && d) {
     d.deaths = Math.max(0, Number(e.target.value) || 0);
@@ -463,6 +450,17 @@ document.addEventListener("input", (e) => {
   }
 });
 document.addEventListener("change", async (e) => {
+  if (e.target.id === "headerLeague") {
+    const chosen = e.target.value;
+    e.target.value = available(db.league) ? db.league : "";
+    if (chosen && chosen !== db.league) await applyLeague(chosen);
+    return;
+  }
+  if (e.target.id === "league") {
+    e.target.dataset.edited = "true";
+    pendingSettings();
+    return;
+  }
   if (e.target.id === "archive") {
     archive = e.target.value;
     editMap = null;
@@ -485,7 +483,7 @@ document.addEventListener("change", async (e) => {
         render();
         toast("Estratégia importada");
       }
-    } else if (validate(x)) restore(x);
+    } else if (validate(x)) await restore(x);
     else throw Error("Arquivo inválido");
   } catch (err) {
     toast(err.message);
@@ -493,7 +491,7 @@ document.addEventListener("change", async (e) => {
 });
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("button");
-  if (!b) return;
+  if (!b || b.closest("dialog")) return;
   const a = b.dataset,
     d = draft(),
     s = session();
@@ -506,8 +504,12 @@ document.addEventListener("click", async (e) => {
     if (a.act === "recover" || a.act === "previous") {
       const raw = localStorage.getItem(key + "-previous");
       if (!raw) throw Error("Sem cópia anterior");
-      if (a.act === "previous") download("eft-anterior.json", raw);
-      else restore(store.decode(raw));
+      if (a.act === "previous")
+        download(
+          "eft-anterior.json",
+          JSON.stringify({ ...store.decode(raw), contact: "" }),
+        );
+      else await restore(store.decode(raw));
       return;
     }
     if (a.act === "leagues") {
@@ -577,7 +579,13 @@ document.addEventListener("click", async (e) => {
       return;
     }
     if (a.mapdelete) {
-      if (confirm("Excluir este mapa?")) {
+      if (
+        await ask(
+          "Excluir este mapa?",
+          "Os resultados serão recalculados.",
+          "Excluir",
+        )
+      ) {
         const [sid, rid] = a.mapdelete.split(":");
         const ss = db.sessions.find((x) => x.id === sid);
         ss.maps = ss.maps.filter((x) => x.id !== rid);
@@ -592,11 +600,8 @@ document.addEventListener("click", async (e) => {
         d.start = null;
         break;
       case "reset":
-        if (confirm("Zerar cronômetro?")) {
-          d.elapsed = 0;
-          d.start = null;
-        }
-        break;
+        await resetTimer();
+        return;
       case "time": {
         const n = Number($("#manualTime").value);
         if (!(n > 0)) throw Error("Informe segundos positivos");
@@ -724,21 +729,9 @@ document.addEventListener("click", async (e) => {
         editMap = null;
         break;
       }
-      case "settings": {
-        const league = $("#league").value.trim();
-        if (league && !available(league))
-          throw Error("Selecione uma liga válida");
-        if (league && league !== db.league) {
-          archive = "";
-          editMap = null;
-          pauseActive();
-          db.active = null;
-        }
-        if (league) db.league = league;
-        db.character = $("#character").value.trim();
-        db.contact = $("#contact").value.trim();
-        break;
-      }
+      case "settings":
+        await applyLeague($("#league").value, true);
+        return;
       case "goal": {
         const target = Number($("#goalTarget").value),
           current = Number($("#goalCurrent").value);
@@ -757,38 +750,30 @@ document.addEventListener("click", async (e) => {
         break;
       }
 
-      case "refresh": {
-        if (busy) return;
-        const cat = $("#category")?.value,
-          league = db.league;
-        if (
-          a.act === "refresh" &&
-          Date.now() - (db.market[league]?.[cat]?.at || 0) < 3600000
-        ) {
-          toast("Cache ainda válido (1 hora).");
-          return;
+      case "refresh":
+      case "all": {
+        const cat = a.act === "refresh" ? $("#category").value : null;
+        const keys = cat ? [cat] : categories;
+        if (keys.every((k) => Pricing.fresh(db.market[db.league]?.[k])))
+          toast("Cotações válidas para esta seleção.");
+        else {
+          await loadMarket(cat);
+          if (
+            prices
+              .report()
+              .rows.some((r) => (!cat || r.category === cat) && r.empty)
+          )
+            toast(
+              "Categoria sem preços. Consulte os detalhes para ver o horário de nova tentativa.",
+            );
         }
-        busy = true;
-        render();
-        try {
-          const before = db;
-          const data = await request(league, cat);
-          if (before !== db) return;
-          (db.market[league] ??= {})[cat] = {
-            at: Date.now(),
-            items: parseMarket(data),
-          };
-          if (!save()) return;
-          toast("Cotações atualizadas");
-          return;
-        } finally {
-          busy = false;
-          render();
-        }
-        break;
+        return;
       }
       case "backup":
-        download("eft-backup.json", JSON.stringify(db, null, 2));
+        download(
+          "eft-backup.json",
+          JSON.stringify({ ...db, contact: "" }, null, 2),
+        );
         return;
       case "import":
         $("#file").click();
@@ -812,10 +797,6 @@ document.addEventListener("click", async (e) => {
     render();
   } catch (err) {
     toast(err.message);
-    if (a.act === "refresh" || a.act === "leagues") {
-      busy = false;
-      render();
-    }
   }
 });
 setInterval(() => {
@@ -832,5 +813,16 @@ setInterval(() => {
     );
 }, 500);
 render();
-syncLeagues();
-setInterval(() => syncLeagues(), 60000);
+window.__TAURI__?.core
+  .invoke("contact_configured")
+  .then((v) => {
+    officialContact = v === true;
+    if (!store.blocked) refreshPrices();
+  })
+  .catch(() => {});
+syncLeagues(false, true);
+setInterval(() => {
+  syncLeagues();
+  if (!store.blocked && page === 4) refreshPrices();
+}, 60000);
+window.addEventListener("online", () => loadMarket());

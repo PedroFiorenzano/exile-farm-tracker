@@ -1,4 +1,4 @@
-# Exile Farm Tracker v1.0.1 — projeto fonte
+# Exile Farm Tracker v1.0.2 — projeto fonte
 Aplicativo independente, não afiliado à GGG. Interface inspirada no conceito aprovado, em português. Sem login. Não lê memória, inventário ou arquivos do jogo.
 
 ## Windows 10/11 — compilar
@@ -14,17 +14,27 @@ Escolha uma liga em Configurações e salve. Em Estratégias, crie Ritual + Abis
 
 ## Ligas e mercado
 
-No EFT para Windows, abra Configurações, selecione a liga e salve. A primeira opção da [API de ligas](https://poe.ninja/poe2/api/economy/leagues) é destacada como temporária atual. O aplicativo guarda o id oficial e nunca escolhe uma liga por conta própria. A seleção da versão anterior continua válida se ainda constar na lista.
+Use o seletor no cabeçalho para aplicar a liga imediatamente ou escolha em Configurações e clique em Salvar. Para novos farms aparecem apenas a temporada Softcore atual e Standard quando listadas pela API. A mudança de liga pede confirmação se houver uma sessão ativa. Para retomá-la, volte à liga e abra a sessão em Estratégias. A primeira opção da [API de ligas](https://poe.ninja/poe2/api/economy/leagues) é destacada como temporária atual. O aplicativo guarda o id oficial e nunca escolhe uma liga por conta própria. A seleção da versão anterior continua válida se ainda constar na lista.
 
 A consulta independe de OAuth. O aplicativo verifica o cache ao iniciar e a cada minuto. Revalida com ETag quando disponível após no mínimo uma hora, respeitando max-age maior. Em falhas, aguarda ao menos dez minutos e respeita Retry-After. Consultar ligas também respeita esses prazos. Uma falha mantém a última lista válida com aviso. Na primeira execução sem lista válida, aguarde a conexão antes de iniciar um farm.
 
 Uma liga ausente na nova lista deixa de estar disponível para novas sessões. Escolha outra em Configurações. Salvar uma troca pausa a sessão anterior e preserva a liga, os preços e o histórico originais. Em Histórico, selecione inclusive ligas encerradas. A busca considera estratégia, personagem e data UTC de cada mapa em AAAA-MM-DD ou DD/MM/AAAA. Exportar CSV usa a liga e o filtro visíveis.
 
-Informe um contato público (URL ou e-mail) para o User-Agent em Configurações. Ele é enviado ao PoE.ninja nas consultas quando preenchido e é necessário para consultar preços. Em Mercado, atualize manualmente cada categoria desejada. Os preços são estimativas, com cache independente por liga e categoria. Os preços manuais prevalecem com o mesmo nome. Divine Orb vale 1. Cotações antigas continuam disponíveis até nova atualização. Veja a [documentação econômica](https://poe.ninja/docs/api). Antes de distribuir em escala, avaliar o proxy recomendado pelo serviço e configurar contato de manutenção.
+O Dashboard resume resultados. Em Farm ativo, digite o nome do material, selecione a sugestão e informe a quantidade para ver o valor estimado. O preço manual do registro tem prioridade sobre o catálogo. Em Configurações, a opção de pedir confirmação antes de zerar vem ativada. Zerar preserva os demais dados do mapa.
+
+Ao iniciar com liga válida ou trocar de liga, o aplicativo carrega Currency primeiro e depois as outras 14 categorias de Exchange em sequência. O catálogo é preenchido progressivamente. Não são consultados equipamentos. Em Mercado, Atualizar cotações consulta as categorias pendentes ou vencidas. Atualizar categoria limita a consulta à seleção. Consultar ligas atualiza apenas as opções de liga.
+
+O cache de preços é independente por liga e categoria. Uma resposta válida dura pelo menos uma hora e pode ser revalidada por ETag. Respostas vazias não renovam o preço. O EFT mantém a cotação anterior identificada ou permite informar o preço manualmente. Veja Mercado → Detalhes técnicos para HTTP, horários e contagens. Um intervalo após falhas ou ausência de preços limita novas consultas. Os preços de mapas finalizados não são recalculados pelas atualizações. A atualização periódica de preços permanece prevista para a v1.2.0.
+
+### Configuração do responsável pelo EFT
+
+O Rust lê uma única variável de compilação, EFT_PUBLIC_CONTACT. Para testar com um contato público autorizado, defina essa variável no terminal que executará a compilação. Por exemplo, no PowerShell, use `$env:EFT_PUBLIC_CONTACT = Read-Host "URL HTTPS ou e-mail público autorizado do projeto"` e depois `npm.cmd run build`. Para o modo de desenvolvimento execute `npm.cmd run dev` no mesmo terminal. O contato não é segredo e integra o User-Agent da versão gerada. Mudá-lo exige recompilar.
+
+Sem contato válido, o executável sinaliza a pendência em Mercado e identifica apenas o aplicativo, versão e plataforma. Nunca usa o antigo campo de contato do perfil. Antes de distribuição pública, cadastrar contato oficial e avaliar o proxy com cache recomendado nas [diretrizes do PoE.ninja](https://poe.ninja/docs/api).
 
 ## Backup e recuperação
 
-O WebView armazena os dados do perfil em localStorage (eft-v1). Exporte o JSON em Configurações com frequência e guarde fora do perfil. Inclui o contato cadastrado. Limpar dados do WebView pode apagar também a cópia anterior. Não há sincronização em nuvem. Pause o cronômetro antes de fechar se não quiser contar o intervalo.
+O WebView armazena os dados do perfil em localStorage (eft-v1). Exporte o JSON em Configurações com frequência e guarde fora do perfil. Cópias antigas e exportações brutas de recuperação podem conter dados pessoais da versão anterior. Limpar dados do WebView pode apagar também a cópia anterior. Não há sincronização em nuvem. Pause o cronômetro antes de fechar se não quiser contar o intervalo.
 
 Há uma cópia local anterior, renovada antes de importar, salvar estratégia, concluir, editar ou excluir mapa quando já há dados gravados. Exporte a versão atual antes de restaurar. Importações aceitam JSON de backup ou estratégia até 10 MiB. A lista de ligas do backup não substitui o cache da API. Se uma gravação falhar, a alteração é cancelada. Libere espaço ou reabra se outra janela tiver alterado os dados.
 
@@ -37,6 +47,7 @@ Para restaurar a cópia externa da versão 1.0.0 no mesmo usuário Windows, fech
 - npm test executa testes unitários e de regressão.
 - npm run test:ui usa Playwright com Microsoft Edge no Windows em um perfil temporário, com a ponte Tauri simulada. Nos demais sistemas instale Chromium pelo Playwright.
 - Na pasta src-tauri, cargo test --locked -- --ignored --nocapture executa a consulta real opcional de ligas. Requer internet.
+- npm run test:native executa a versão release já compilada em dois processos com perfil WebView2 exclusivo de teste. Requer Windows, WebView2 e internet. Consulta as duas ligas e 15 categorias reais por liga. Evite repetir em sequência. A falha de rede é induzida no WebView.
 - npm run build compila e gera o instalador NSIS. Consulte TESTES.txt para a cobertura verificada.
 
 A referência visual é referencia.png. As versões seguintes estão em ROADMAP.md.

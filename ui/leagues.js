@@ -1,7 +1,8 @@
 function createLeagueService(invoke, storage, now = () => Date.now()) {
   const key = "eft-leagues-v1",
     hour = 3600000;
-  let cache = {},
+  let diagnostic = "",
+    cache = {},
     pending = false,
     message = "",
     failed = false;
@@ -33,13 +34,12 @@ function createLeagueService(invoke, storage, now = () => Date.now()) {
       message = "Não foi possível ler o cache de ligas.";
     }
   }
-  async function update(contact) {
+  async function update() {
     if (pending || now() < cache.next) return false;
     pending = true;
     let next = now() + 600000;
     try {
       const result = await invoke("leagues", {
-        contact: contact.trim(),
         etag: cache.etag || null,
       });
       const retry = Number(result.retry);
@@ -52,7 +52,7 @@ function createLeagueService(invoke, storage, now = () => Date.now()) {
         );
       const items = result.status === 304 ? cache.items : result.items;
       if (![200, 304].includes(result.status) || !DataEFT.leagues(items))
-        throw Error();
+        throw Error("HTTP " + result.status + " · lista inválida");
       const at = now();
       cache = {
         at,
@@ -61,7 +61,9 @@ function createLeagueService(invoke, storage, now = () => Date.now()) {
         next: Math.max(next, at + hour, at + (result.maxAge || 0) * 1000),
       };
       failed = false;
-    } catch {
+      diagnostic = "";
+    } catch (err) {
+      diagnostic = String(err);
       failed = true;
       cache = { ...cache, next, failed: true };
     } finally {
@@ -78,6 +80,9 @@ function createLeagueService(invoke, storage, now = () => Date.now()) {
   return {
     initialize,
     update,
+    get diagnostic() {
+      return diagnostic;
+    },
     get items() {
       return cache.items || [];
     },

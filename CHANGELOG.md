@@ -1,5 +1,13 @@
 # Histórico de alterações
 
+## 1.0.2 — 28/12/2026
+
+- Corrigido o bloqueio da consulta de preços por ausência de contato pessoal. O cliente Rust usa apenas a configuração pública do projeto. A interface indica a ausência de contato oficial.
+- Carregamento automático por liga das 15 categorias econômicas, com conversão, prévia de preço e total, entrada manual, ETag e diagnóstico de respostas vazias, erros e indisponibilidade.
+- Seletor no cabeçalho limitado à temporada Softcore e Standard conforme a API. Avisos de alterações pendentes e confirmação para pausar a sessão anterior.
+- Dashboard de estatísticas separado dos controles de Farm ativo. Modais próprios para troca, restauração, exclusão e reinicialização com preferência persistente.
+- Testes de integração no executável nativo em perfil WebView2 temporário.
+
 ## 1.0.1 — 28/12/2026
 
 - Ligas obtidas dinamicamente pelo Rust com cache, ETag, aviso de indisponibilidade e seleção explícita. A primeira entrada identifica a liga temporária atual.

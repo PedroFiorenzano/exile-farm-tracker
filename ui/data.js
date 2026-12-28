@@ -67,10 +67,24 @@
     obj(x) && str(x.name) && !!x.name.trim() && number(x.price);
   const details = (x) =>
     validEntries(x.entries) && number(x.deaths) && str(x.notes);
+  function validMarket(market) {
+    return dict(market, (m) =>
+      dict(
+        m,
+        (c) =>
+          obj(c) &&
+          number(c.at) &&
+          (c.etag === undefined || (str(c.etag) && !/[\r\n]/.test(c.etag))) &&
+          (c.until === undefined || number(c.until)) &&
+          list(c.items, (i) => price(i) && str(i.id)),
+      ),
+    );
+  }
   function validate(x) {
     if (
       !obj(x) ||
       x.version !== 1 ||
+      (x.confirmReset !== undefined && typeof x.confirmReset !== "boolean") ||
       !(x.league === "" || name(x.league)) ||
       !str(x.contact) ||
       /[\r\n]/.test(x.contact) ||
@@ -114,15 +128,7 @@
       str(x.goal.name) &&
       number(x.goal.target) &&
       number(x.goal.current) &&
-      dict(x.market, (m) =>
-        dict(
-          m,
-          (c) =>
-            obj(c) &&
-            number(c.at) &&
-            list(c.items, (i) => price(i) && str(i.id)),
-        ),
-      ) &&
+      validMarket(x.market) &&
       dict(x.manual, (m) => dict(m, (v, k) => price(v) && v.name === k)) &&
       (x.leagues === undefined || leagues(x.leagues)) &&
       (x.leaguesAt === undefined || number(x.leaguesAt))
@@ -177,7 +183,15 @@
       ].join("\r\n")
     );
   }
-  const api = { validEntries, strategy, leagues, validate, filtered, csv };
+  const api = {
+    validMarket,
+    validEntries,
+    strategy,
+    leagues,
+    validate,
+    filtered,
+    csv,
+  };
   if (typeof module !== "undefined") module.exports = api;
   else root.DataEFT = api;
 })(globalThis);

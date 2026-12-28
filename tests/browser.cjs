@@ -32,10 +32,16 @@ async function run() {
             if (cmd === "leagues")
               return {
                 status: 200,
-                items: [{ id: "season", name: "Liga Nova" }, { id: "old" }],
+                items: [
+                  { id: "old", name: "Liga Nova" },
+                  { id: "HC old" },
+                  { id: "Standard" },
+                  { id: "Early Access" },
+                ],
                 etag: "test",
               };
-            throw Error("Consulta inesperada");
+            if (cmd === "contact_configured") return false;
+            throw Error("offline");
           },
         },
       };
@@ -107,6 +113,7 @@ async function run() {
     assert.doesNotMatch(await p.innerText("#league"), /old/);
     await p.selectOption("#league", "season");
     await act("settings");
+    await click("#accept");
     assert.equal((await db()).sessions.at(-1).league, "old");
     await tab(4);
     assert.doesNotMatch(await p.innerText("#main"), /0,0001 D/);
@@ -152,6 +159,7 @@ async function run() {
       mimeType: "application/json",
       buffer: Buffer.from(JSON.stringify(good)),
     });
+    await click("#accept");
     await p.waitForSelector("#league");
     assert.deepEqual(await db(), good);
     assert.ok(
@@ -159,6 +167,27 @@ async function run() {
         Object.keys(localStorage).some(
           (k) =>
             k.startsWith("eft-v1-corrupt-") && localStorage.getItem(k) === "{",
+        ),
+      ),
+    );
+
+    await p.evaluate(() => {
+      const x = JSON.parse(localStorage.getItem("eft-v1"));
+      x.contact = "legacy";
+      x.market[x.league] = { Currency: { at: Date.now(), items: [{}] } };
+      localStorage.setItem("eft-v1", JSON.stringify(x));
+    });
+    await p.reload();
+    await p.waitForSelector("#headerLeague");
+    assert.equal(await p.evaluate(() => db.contact), "");
+    assert.equal(await p.evaluate(() => prices.report().rows[0].fresh), false);
+    assert.deepEqual(await p.evaluate(() => db.sessions), good.sessions);
+    assert.ok(
+      await p.evaluate(() =>
+        Object.keys(localStorage).some(
+          (k) =>
+            k.startsWith("eft-v1-corrupt-") &&
+            localStorage.getItem(k).includes("legacy"),
         ),
       ),
     );

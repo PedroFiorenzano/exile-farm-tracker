@@ -27,6 +27,16 @@ Aplicativo desktop local para registro e comparação de farms no Path of Exile 
 - Isolar históricos e cotações por liga. Nunca usar Standard como substituição silenciosa.
 - Em caso de indisponibilidade ou resposta inválida, manter a última lista válida e informar o usuário.
 
+## Mercado, conta e interface
+
+- Para novos farms, oferecer somente a liga temporária Softcore retornada em primeiro lugar e Standard se presente na API. Nunca fixar o nome da temporada. As demais modalidades continuam no histórico.
+- O cabeçalho representa a liga aplicada. Identificar edições pendentes em Configurações e pedir confirmação para pausar e preservar uma sessão ao trocar de liga.
+- Carregar automaticamente as categorias econômicas de Exchange ao iniciar e ao alternar a liga. Priorizar Currency. Respeitar ETag, max-age, Retry-After e limites de acesso. Não tratar uma resposta vazia, inválida ou com apenas a referência Divine como preço atualizado. Não inventar valores. Manter preço manual e diagnóstico técnico.
+- Não pedir nem enviar contatos pessoais dos jogadores. O User-Agent deve identificar o EFT e a versão. Usar exclusivamente EFT_PUBLIC_CONTACT na compilação Rust para o contato público oficial. Sem endereço oficial, indicar a pendência e não inventar contato. Usar apenas contatos autorizados em desenvolvimento.
+- Manter estatísticas no Dashboard e controles no Farm ativo. Usar modais próprios em português em vez de alertas do navegador. Zerar apenas o tempo, respeitando a preferência persistente inclusive nos futuros atalhos.
+
 ## Verificações
+
+Nas mudanças de integração, compilar antes de executar npm run test:native em perfil isolado. Separar evidências nativas dos testes simulados.
 
 Execute npm test, npm run test:ui e as verificações de compilação aplicáveis. Nunca use o perfil real do usuário para testes de escrita. Respeite a versão autorizada.

@@ -10,7 +10,26 @@ function openDatabase(key, fresh) {
   }
   try {
     current = localStorage.getItem(key);
-    db = current === null ? fresh() : decode(current);
+    if (current === null) db = fresh();
+    else {
+      const stored = JSON.parse(current);
+      if (!DataEFT.validate(stored)) {
+        // Only disposable market caches may be repaired. Preserve the exact original first.
+        if (!DataEFT.validate({ ...stored, market: {} }))
+          throw Error("Dados inválidos");
+        const clean = Object.create(null);
+        for (const [league, entries] of Object.entries(stored.market || {})) {
+          for (const [type, c] of Object.entries(entries || {})) {
+            if (DataEFT.validMarket({ [league]: { [type]: c } }))
+              (clean[league] ??= Object.create(null))[type] = c;
+          }
+        }
+        localStorage.setItem(key + "-corrupt-" + Date.now(), current);
+        stored.market = clean;
+      }
+      stored.contact = "";
+      db = stored;
+    }
   } catch {
     blocked = true;
     unreadable = current === undefined;
