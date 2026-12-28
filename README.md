@@ -4,6 +4,8 @@ Aplicativo desktop em português brasileiro para registrar farms no Path of Exil
 
 **Projeto independente, sem afiliação oficial com a Grinding Gear Games ou com o PoE.ninja.** Path of Exile 2 é desenvolvido pela Grinding Gear Games. O [PoE.ninja](https://poe.ninja/docs/api) fornece as ligas, cotações de mercado e referências aos ícones dos itens.
 
+**Contato oficial do EFT** — [exilefarmtracker@proton.me](mailto:exilefarmtracker@proton.me). Nunca envie senhas, códigos de recuperação ou backups de jogadores.
+
 ## Versão 1.2.5
 
 Homologada manualmente pelo proprietário com uma ressalva. **A pesquisa por nomes em português pode falhar.** Use o nome em inglês até a correção, adiada para uma etapa futura.
@@ -68,11 +70,11 @@ Mercado é somente consulta. Preços manuais antigos permanecem no armazenamento
 
 Cada novo lançamento guarda o preço, a origem e, quando conhecida, a data da cotação. Uma revalidação HTTP 304 mantém a data original da resposta. A alteração de quantidade ou observações preserva a origem. Trocar explicitamente o preço ou nome de um registro concluído identifica a cotação como edição manual. Dados antigos sem origem ou data continuam válidos, identificados como desconhecidos.
 
-### Configuração do responsável pelo EFT
+### Identificação das consultas ao PoE.ninja
 
-O contato do User-Agent é configurado em EFT_PUBLIC_CONTACT na compilação. Para testar com um contato público autorizado, defina essa variável no terminal que executará a compilação. Por exemplo, no PowerShell, use `$env:EFT_PUBLIC_CONTACT = Read-Host "URL HTTPS ou e-mail público autorizado do projeto"` e depois `npm.cmd run build`. Para o modo de desenvolvimento execute `npm.cmd run dev` no mesmo terminal. O contato não é segredo e integra o User-Agent da versão gerada. Mudá-lo exige recompilar.
+O Cargo define `EFT_PUBLIC_CONTACT` em [.cargo/config.toml](.cargo/config.toml) para compilações locais na raiz ou em src-tauri. A variável de ambiente explícita tem precedência. O workflow usa a variável pública de mesmo nome no ambiente eft-release. Use somente o contato oficial do projeto.
 
-Sem contato válido, o executável sinaliza a pendência em Configurações e identifica apenas o aplicativo, versão e plataforma. Nunca usa o antigo campo de contato do perfil. Esta compilação local não está autorizada para distribuição pública. Antes de publicar, cadastrar contato oficial e avaliar o proxy com cache recomendado nas [diretrizes do PoE.ninja](https://poe.ninja/docs/api).
+O contato integra o User-Agent do cliente Rust após recompilação. Executáveis anteriores permanecem inalterados. A distribuição pública de instaladores aguarda a [revisão de acesso à API, escala e direitos](docs/AUDITORIA-POE-NINJA.md).
 
 ## Backup e recuperação
 

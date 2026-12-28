@@ -33,7 +33,7 @@ Etapa inicial concluída com Git local, cópia externa dos dados e documentaçã
 - Validação de conteúdo do cache por liga e categoria, diagnóstico de preços indisponíveis e manutenção da entrada manual.
 - Seleção dinâmica apenas da liga temporária Softcore atual e de Standard, quando listadas. Cabeçalho sincronizado, alterações pendentes identificadas e confirmação de pausa com preservação da sessão.
 - Modais do EFT e preferência persistente para zerar apenas o tempo. Dashboard estatístico e Farm ativo operacional.
-- Remoção do contato pessoal da interface e das consultas. Pendência externa de contato oficial via EFT_PUBLIC_CONTACT antes de distribuir publicamente.
+- Remoção do contato pessoal da interface e das consultas. Identificação do projeto via EFT_PUBLIC_CONTACT.
 
 ### V1.1.0 — Experiência de uso (implementada e testada)
 
@@ -69,7 +69,7 @@ Etapa inicial concluída com Git local, cópia externa dos dados e documentaçã
 
 - Mercado de consulta, sessões rápidas e preparação do atualizador Tauri para GitHub Releases.
 - A pesquisa por nomes em português pode falhar. Correção adiada, sem bloquear a publicação do código.
-- Repositório oficial criado. Distribuição de instaladores ainda depende do contato oficial, da assinatura e da validação do atualizador.
+- Repositório oficial criado. Contato oficial definido. Distribuição de instaladores ainda depende da revisão de uso da API e dos ativos, dos avisos de licença, da assinatura e da validação do atualizador.
 
 ### V1.3.0 — Banco de dados e captura acumulativa de itens por texto (não iniciada)
 

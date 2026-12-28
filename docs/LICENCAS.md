@@ -23,6 +23,21 @@ Não foi identificada incompatibilidade incontornável com a GPLv3 nas expressõ
 3. Confirme separadamente a permissão de redistribuição de cada recurso visual, inclusive referencia.png e src-tauri/icons/icon.ico. A licença do código não atesta a titularidade desses arquivos. Marcas, imagens do jogo, ícones remotos e dados da Grinding Gear Games, do PoE.ninja ou de outros titulares seguem seus próprios termos. Consulte as [diretrizes da API](https://poe.ninja/docs/api).
 4. Repita a análise quando os arquivos de trava, as plataformas ou o empacotamento mudarem.
 
+## Revisão do instalador Windows 1.2.5
+
+Em 28/12/2026, a inspeção do script local gerado pelo Tauri em src-tauri/target/release/nsis/x64/installer.nsi mostrou LICENSE vazio, compressor LZMA e WebView2 em downloadBootstrapper. O arquivo de configuração do Tauri não lista um pacote de avisos como recurso. O repositório possui GPL e inventário, mas o script examinado não demonstra entrega desses materiais ao usuário. A configuração não foi alterada nesta revisão.
+
+A árvore Cargo para Windows x64 com arestas normais contém 266 pacotes externos distintos por nome e versão. Esse recorte ainda inclui macros e não prova quais trechos estão no binário final. A conferência das raízes dos pacotes apontou cinco sem arquivo de licença ou COPYING de nome convencional nessa posição. Para alloc-stdlib, selectors, webview2-com, webview2-com-macros e webview2-com-sys, localizar os textos e avisos no código e repositório da versão correspondente. A ausência na raiz não significa ausência de licença.
+
+Antes da distribuição, preparar uma pasta de licenças acessível também após instalar e um arquivo de avisos com os seguintes itens.
+
+- GPLv3 integral, avisos de autoria, alterações, garantia e endereço dos fontes correspondentes ao binário, com instruções e scripts de compilação. O arquivo LICENSE do projeto contém as condições nas seções 4 a 6.
+- Textos e atribuições das licenças escolhidas para as dependências de fato distribuídas. Para MIT, BSD e ISC preservar copyrights, permissões e isenções pertinentes. Incluir Apache-2.0 e reproduzir os avisos aplicáveis dos arquivos NOTICE. Conferir o material incorporado de ring e o conteúdo de cfg_aliases/NOTICES.md se houver material redistribuído.
+- Texto e instruções de acesso aos fontes MPL-2.0 dos arquivos cobertos, incluindo alterações. Verificar os avisos Unicode e incluir a CDLA-Permissive-2.0 para os dados distribuídos de webpki-roots.
+- Conferir o núcleo e os plug-ins do [NSIS](https://nsis.sourceforge.io/License) e a licença do compressor efetivamente usado. A página do NSIS distingue zlib/libpng para o núcleo e CPL 1.0 para o módulo LZMA. Avaliar os termos do instalador separadamente do código do EFT.
+- Revisar o loader, o SDK e o bootstrapper conforme a [documentação de distribuição do WebView2](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution). O modo observado prevê baixar o bootstrapper quando necessário. Não considerar a licença MIT dos wrappers suficiente para todos os componentes.
+- Validar o pacote instalado em perfil isolado e a disponibilidade dos fontes e avisos. O estado desta lista é pendente. Nenhum instalador novo foi gerado.
+
 ## Como conferir os metadados
 
 Use a seção packages do package-lock.json, excluindo a raiz, e os comandos abaixo. Exclua o próprio EFT da contagem de dependências. Os caminhos locais produzidos pelo Cargo devem permanecer fora do repositório.

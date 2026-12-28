@@ -1,0 +1,3 @@
+[env]
+# Contato público para compilações locais. O ambiente de release tem precedência.
+EFT_PUBLIC_CONTACT = { value = "exilefarmtracker@proton.me", force = false }
