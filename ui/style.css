@@ -30,3 +30,15 @@ dialog .row{justify-content:flex-end;margin-top:22px}
 .editRow input{width:115px;display:block}
 #mapEditor h3,#pending+button,[data-act="append"]{margin-top:12px}
 #key0,#key1{min-width:118px;color:var(--gold)}
+.marketTools{margin:18px 0 8px}
+.marketTable{overflow:auto;margin-bottom:10px}
+.marketTable table{font-variant-numeric:tabular-nums;font-size:14px}
+.marketTable small{display:block;margin-top:3px}
+.marketTable th,#lastQuote{color:var(--gold)}
+.marketTable td:first-child{min-width:170px}
+.marketTable td:not(:first-child){white-space:nowrap}
+.marketTable button{font-size:13px;padding:6px;margin:2px}
+#lastQuote{margin-top:14px}
+#quoteStatus[data-status="Atualizado"]{color:var(--green)}
+#quoteStatus[data-status="Offline"],#quoteStatus[data-status="Indisponível"]{color:var(--red)}
+#quoteStatus[data-status="Desatualizado"],#quoteStatus[data-status="Parcialmente disponível"]{color:var(--gold)}

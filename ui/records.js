@@ -127,7 +127,9 @@ function entryLine(e, i) {
       fmt(e.qty) +
       " × " +
       fmt(e.price) +
-      " D/un.</small>",
+      " D/un. · " +
+      esc(MarketView.provenance(e)) +
+      "</small>",
     '<input aria-label="Quantidade de ' +
       esc(e.name) +
       '" class="entryQty" type="number" step="any" min="0" data-count="' +
@@ -166,6 +168,7 @@ function slotButtons(s) {
     );
   }).join("");
 }
+const originalEntries = new WeakMap();
 function editing(key) {
   if (!editDrafts.has(key)) {
     const [sid, rid] = key.split(":");
@@ -173,7 +176,11 @@ function editing(key) {
       .find((x) => x.id === sid)
       ?.maps.find((x) => x.id === rid);
     if (!r) return;
-    editDrafts.set(key, structuredClone(r));
+    const copy = structuredClone(r);
+    copy.entries.forEach((entry, i) =>
+      originalEntries.set(entry, r.entries[i]),
+    );
+    editDrafts.set(key, copy);
   }
   return editDrafts.get(key);
 }
@@ -212,6 +219,9 @@ function editor(key) {
           input("name", "Item", e.name, i, "text") +
           input("qty", "Quantidade", e.qty, i) +
           input("price", "Divine/un.", e.price, i) +
+          "<small>" +
+          esc(MarketView.provenance(e)) +
+          "</small>" +
           '<button data-erase="' +
           i +
           '">Remover</button></div>',
@@ -248,7 +258,20 @@ function editorAction(a) {
       .maps.find((x) => x.id === rid);
     r.timeMs = Math.round(r.time * 1000);
     r.time = r.timeMs / 1000;
-    Object.assign(original, structuredClone(r));
+    const updated = structuredClone(r);
+    r.entries.forEach((entry, i) => {
+      const previous = originalEntries.get(entry);
+      if (
+        !previous ||
+        previous.price !== entry.price ||
+        previous.name !== entry.name
+      ) {
+        updated.entries[i].priceOrigin = "edited";
+        updated.entries[i].quotedAt = Date.now();
+        if (previous?.name !== entry.name) delete updated.entries[i].image;
+      }
+    });
+    Object.assign(original, updated);
     if (!save(true)) return;
     toast("Mapa atualizado");
   }

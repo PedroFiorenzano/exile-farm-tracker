@@ -166,6 +166,38 @@ async function test() {
       exalted,
     );
     console.log("OK atalhos globais sem foco, mapa anterior e rascunho");
+    const before = await p.evaluate(() => ({
+      map: session().maps[0],
+      profit: EFT.stats(rows()).net,
+    }));
+    assert.equal(before.map.entries[0].priceOrigin, "automatic");
+    assert.ok(before.map.entries[0].quotedAt > 0);
+    await p.click('[data-page="4"]');
+    assert.match(await p.innerText("#lastQuote"), /Última atualização/);
+    await p.fill("#marketSearch", "exaltado");
+    await p.selectOption("#marketCategory", "Currency");
+    await p.selectOption("#sortMarket", "desc");
+    await p.click('[data-setprice="Exalted Orb"]');
+    await p.fill("#manualPrice", String(exalted * 2));
+    await p.click("[data-act=manualPrice]");
+    assert.equal(
+      await p.evaluate(() => lookup("Exalted Orb").priceOrigin),
+      "manual",
+    );
+    assert.deepEqual(
+      await p.evaluate(() => ({
+        map: session().maps[0],
+        profit: EFT.stats(rows()).net,
+      })),
+      before,
+    );
+    await p.click('[data-clearprice="Exalted Orb"]');
+    assert.equal(await p.evaluate(() => lookup("Exalted Orb").price), exalted);
+    await p.click("[data-act=all]");
+    assert.deepEqual(await p.evaluate(() => session().maps[0]), before.map);
+    console.log(
+      "OK filtro, preço manual, restauração e rentabilidade congelada",
+    );
     await p.selectOption("#headerLeague", "Standard");
     await p.click("#accept");
     await p.waitForFunction(() => db.league === "Standard");
@@ -213,7 +245,7 @@ async function test() {
     await p.evaluate(() => loadMarket("Currency"));
     console.log(await p.evaluate(() => prices.report().rows[0]));
     assert.equal(await p.evaluate(() => prices.report().rows[0].fresh), false);
-    assert.match(await p.innerText("#quoteStatus"), /Falha/);
+    assert.match(await p.innerText("#quoteStatus"), /Offline/);
     assert.ok(await p.evaluate(() => catalog().length > 1));
     console.log("OK cache vazio, falha offline e preservação parcial");
   });

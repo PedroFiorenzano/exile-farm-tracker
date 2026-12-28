@@ -1,4 +1,4 @@
-# Exile Farm Tracker v1.1.0 — projeto fonte
+# Exile Farm Tracker v1.2.0 — projeto fonte
 Aplicativo independente, não afiliado à GGG. Interface inspirada no conceito aprovado, em português. Sem login. Não lê memória, inventário ou arquivos do jogo.
 
 ## Windows 10/11 — compilar
@@ -32,13 +32,23 @@ O Dashboard resume resultados. Em Farm ativo, digite o nome do material, selecio
 
 Ao iniciar com liga válida ou trocar de liga, o aplicativo carrega Currency primeiro e depois as outras 14 categorias de Exchange em sequência. O catálogo é preenchido progressivamente. Não são consultados equipamentos. Em Mercado, Atualizar cotações consulta as categorias pendentes ou vencidas. Atualizar categoria limita a consulta à seleção. Consultar ligas atualiza apenas as opções de liga.
 
-O cache de preços é independente por liga e categoria. Uma resposta válida dura pelo menos uma hora e pode ser revalidada por ETag. Respostas vazias não renovam o preço. O EFT mantém a cotação anterior identificada ou permite informar o preço manualmente. Veja Mercado → Detalhes técnicos para HTTP, horários e contagens. Um intervalo após falhas ou ausência de preços limita novas consultas. Os preços de mapas finalizados não são recalculados pelas atualizações. A atualização periódica de preços permanece prevista para a v1.2.0.
+O cache de preços é independente por liga e categoria. Uma resposta válida dura pelo menos uma hora e pode ser revalidada por ETag. Respostas vazias não renovam o preço. O EFT mantém a cotação anterior identificada ou permite informar o preço manualmente. Veja Mercado → Detalhes técnicos para HTTP, horários e contagens. Um intervalo após falhas ou ausência de preços limita novas consultas. Os preços de mapas finalizados não são recalculados pelas atualizações. A cada minuto o aplicativo verifica localmente quais categorias precisam de revalidação. A verificação não força novas consultas. Os mesmos limites valem para a atualização manual e o retorno da conexão.
+
+### Mercado inteligente
+
+O cabeçalho mostra o estado do mercado. A hora mais recente em Mercado indica a última validação de uma categoria. Confira a idade e origem individuais na tabela. Categorias sem preços ou com falhas podem deixar o catálogo parcialmente disponível. Se a rede ficar offline, os preços anteriores identificados continuam acessíveis.
+
+Pesquise por nome ou alias, filtre por categoria ou Manual e ordene por nome ou preço. Os valores em Exalted e Chaos são equivalências do preço em Divine divididas pelo valor unitário da referência na mesma liga. Sem uma referência positiva, aparece Sem cotação. A precisão é ajustada somente na exibição.
+
+Clique em Definir preço ou Editar, informe o valor unitário em Divine e salve. Restaurar automático remove a substituição e reapresenta a última cotação do serviço. Remover exclui o preço de um item cadastrado apenas manualmente. A unidade de referência é sempre 1 Divine.
+
+Cada novo lançamento guarda o preço, a origem e, quando conhecida, a data da cotação. Uma revalidação HTTP 304 mantém a data original da resposta. A alteração de quantidade ou observações preserva a origem. Trocar explicitamente o preço ou nome de um registro concluído identifica a cotação como edição manual. Dados antigos sem origem ou data continuam válidos, identificados como desconhecidos.
 
 ### Configuração do responsável pelo EFT
 
 O Rust lê uma única variável de compilação, EFT_PUBLIC_CONTACT. Para testar com um contato público autorizado, defina essa variável no terminal que executará a compilação. Por exemplo, no PowerShell, use `$env:EFT_PUBLIC_CONTACT = Read-Host "URL HTTPS ou e-mail público autorizado do projeto"` e depois `npm.cmd run build`. Para o modo de desenvolvimento execute `npm.cmd run dev` no mesmo terminal. O contato não é segredo e integra o User-Agent da versão gerada. Mudá-lo exige recompilar.
 
-Sem contato válido, o executável sinaliza a pendência em Mercado e identifica apenas o aplicativo, versão e plataforma. Nunca usa o antigo campo de contato do perfil. Antes de distribuição pública, cadastrar contato oficial e avaliar o proxy com cache recomendado nas [diretrizes do PoE.ninja](https://poe.ninja/docs/api).
+Sem contato válido, o executável sinaliza a pendência em Mercado e identifica apenas o aplicativo, versão e plataforma. Nunca usa o antigo campo de contato do perfil. Esta compilação local não está autorizada para distribuição pública. Antes de publicar, cadastrar contato oficial e avaliar o proxy com cache recomendado nas [diretrizes do PoE.ninja](https://poe.ninja/docs/api).
 
 ## Backup e recuperação
 

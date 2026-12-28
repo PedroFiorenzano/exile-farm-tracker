@@ -42,6 +42,7 @@ const Pricing = (() => {
   function fresh(c, now = Date.now()) {
     return (
       usable(c) &&
+      !c.revalidate &&
       Number.isFinite(c.at) &&
       c.at > 0 &&
       c.at <= now &&
@@ -50,6 +51,7 @@ const Pricing = (() => {
     );
   }
   function decode(res, old, parse) {
+    if (res.noStore) throw Error("A API não permite armazenar esta resposta");
     const valid304 = res.status === 304 && usable(old) && old.etag;
     if (!valid304 && res.status !== 200)
       throw Error(
@@ -60,6 +62,8 @@ const Pricing = (() => {
     const at = Date.now();
     const next = {
       at,
+      quotedAt: valid304 ? old.quotedAt || old.at : at,
+      revalidate: !!res.noCache,
       until: at + Math.max(hour, (res.maxAge || 0) * 1000),
       etag: res.etag || (valid304 ? old.etag : ""),
       items: valid304 ? old.items : parse(res.items),
@@ -76,8 +80,11 @@ const Pricing = (() => {
     wait = () => new Promise((resolve) => setTimeout(resolve, 850)),
   }) {
     let current = "",
+      activeJob = null,
+      networkDown = false,
       running = false,
       queued = null;
+    const failures = new Map();
     const issues = new Map(),
       info = new Map();
     const code = (l, c) => JSON.stringify([l, c]);
@@ -110,12 +117,22 @@ const Pricing = (() => {
       const db = state(),
         league = db.league;
       if (!league) return;
+      if (
+        running &&
+        activeJob?.db === db &&
+        activeJob.league === league &&
+        (!activeJob.only || activeJob.only === only)
+      ) {
+        queued = null;
+        return;
+      }
       queued = { db, league, only };
       if (running) return;
       running = true;
       try {
         while (queued) {
           const job = queued;
+          activeJob = job;
           queued = null;
           const { db, league, only } = job;
           const active = () => db === state() && state().league === league;
@@ -127,7 +144,17 @@ const Pricing = (() => {
               issues.delete(key);
               continue;
             }
-            if (noQuotes(key)) continue;
+            if (noQuotes(key) || (old?.revalidate && old.until > Date.now()))
+              continue;
+            if (!failures.has(key)) {
+              try {
+                failures.set(
+                  key,
+                  Number(storage.getItem("eft-failed-" + key)) || 0,
+                );
+              } catch {}
+            }
+            if (failures.get(key) > Date.now()) continue;
             current = category;
             notify();
             let res;
@@ -137,6 +164,7 @@ const Pricing = (() => {
                 category,
                 etag: (usable(old) && old.etag) || null,
               });
+              networkDown = false;
               if (
                 res.status === 429 ||
                 res.retry ||
@@ -162,8 +190,19 @@ const Pricing = (() => {
                 } catch {}
                 issues.delete(key);
                 info.set(key, "HTTP 200");
-              } else issues.set(key, String(e));
+              } else {
+                issues.set(key, String(e));
+                if (res) {
+                  const delay =
+                    Date.now() + Math.max(600000, (res.maxAge || 0) * 1000);
+                  failures.set(key, delay);
+                  try {
+                    storage.setItem("eft-failed-" + key, String(delay));
+                  } catch {}
+                }
+              }
               if (!res) {
+                networkDown = true;
                 if (globalThis.navigator?.onLine !== false) cooldown(0);
                 break;
               }
@@ -174,6 +213,7 @@ const Pricing = (() => {
         }
       } finally {
         running = false;
+        activeJob = null;
         current = "";
         notify();
       }
@@ -196,9 +236,29 @@ const Pricing = (() => {
       });
       const valid = rows.filter((x) => x.fresh).length;
       const pending = until > Date.now() && valid < categories.length;
+      const latest = Math.max(
+        0,
+        ...rows.filter((x) => x.count && x.at <= Date.now()).map((x) => x.at),
+      );
+      const offline = globalThis.navigator?.onLine === false || networkDown;
+      const status = !league
+        ? "Sem liga"
+        : offline
+          ? "Offline"
+          : running
+            ? "Carregando"
+            : valid === categories.length
+              ? "Atualizado"
+              : valid
+                ? "Parcialmente disponível"
+                : latest
+                  ? "Desatualizado"
+                  : "Indisponível";
       const summary = !league
         ? "Selecione uma liga"
-        : (running ? "Carregando " + current + " · " : "") +
+        : status +
+          (running ? " " + current : "") +
+          " · " +
           (valid
             ? valid + "/" + categories.length + " categorias atualizadas"
             : rows.some((x) => x.count)
@@ -211,12 +271,33 @@ const Pricing = (() => {
               : "");
       return {
         rows,
+        status,
+        latest,
         summary,
         running,
         retry: pending ? new Date(until).toLocaleTimeString("pt-BR") : "",
       };
     }
-    return { load, report };
+    function due() {
+      if (
+        running ||
+        until > Date.now() ||
+        globalThis.navigator?.onLine === false
+      )
+        return false;
+      const { league, market } = state();
+      return categories.some(
+        (c) =>
+          !(
+            market[league]?.[c]?.revalidate &&
+            market[league][c].until > Date.now()
+          ) &&
+          !fresh(market[league]?.[c]) &&
+          !noQuotes(code(league, c)) &&
+          !(failures.get(code(league, c)) > Date.now()),
+      );
+    }
+    return { load, report, due };
   }
   return { categories, selectable, usable, fresh, decode, service };
 })();

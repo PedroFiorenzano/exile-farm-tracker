@@ -41,6 +41,14 @@ Aplicativo desktop local para registro e comparação de farms no Path of Exile 
 - Manter milissegundos e compatibilidade com tempos anteriores em segundos. O mapa visualizado nunca determina o alvo dos atalhos.
 - Preservar edições durante a navegação. Só alterar dados de mapas concluídos por edição explícita. Usar imagens de itens somente nas origens permitidas.
 
+## Mercado inteligente
+
+- Verificar o vencimento por liga e categoria também durante o uso. Consultar somente categorias elegíveis, em série, sem duplicar a fila. Revalidar com ETag e respeitar Cache-Control e Retry-After também em atualizações manuais.
+- Preservar valor, origem e data dos lançamentos na inclusão. Não usar o catálogo atual para reavaliar mapas, preencher datas desconhecidas ou recuperar preços históricos de backups antigos.
+- Manter preços manuais separados do cache. Uma substituição é reversível e se aplica somente à liga selecionada.
+- Distinguir sem cotação, preço manual, indisponibilidade parcial e mercado offline. Nunca exibir equivalências sem uma referência positiva disponível.
+- Não distribuir publicamente sem configurar a identificação oficial do projeto.
+
 ## Verificações
 
 Nas mudanças de integração, compilar antes de executar npm run test:native em perfil isolado. Separar evidências nativas dos testes simulados.

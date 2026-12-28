@@ -214,21 +214,7 @@ function rows() {
     .flatMap((s) => s.maps);
 }
 function catalog() {
-  const m = db.market[db.league] || {};
-  return Object.values({
-    ...Object.fromEntries(
-      categories
-        .map((k) => m[k])
-        .filter(Pricing.usable)
-        .flatMap((c) => {
-          const source = Pricing.fresh(c) ? "PoE.ninja" : "Cotação anterior";
-          return c.items.map((x) => ({ ...x, source }));
-        })
-        .map((x) => [x.name, x]),
-    ),
-    ...(db.manual[db.league] || {}),
-    "Divine Orb": { name: "Divine Orb", price: 1, source: "Referência" },
-  }).sort((a, b) => a.name.localeCompare(b.name));
+  return MarketView.list(db.market[db.league], db.manual[db.league]);
 }
 function pauseActive() {
   const d = draft();
@@ -377,7 +363,9 @@ function market() {
     esc(db.league) +
     '</h3><p class="muted">PoE.ninja · Estimativas em Divine. Cache mínimo de uma hora por categoria.</p><div class="row"><button data-act="all" class="goldbtn">Atualizar cotações</button><select id="category">' +
     categories.map((c) => "<option>" + c + "</option>").join("") +
-    '</select><button data-act="refresh">Atualizar categoria</button><button data-act="leagues">Consultar ligas</button></div><p id="marketMessage" role="status"></p><small id="support"></small><details><summary>Detalhes técnicos</summary><pre id="diagnostics"></pre></details><h3>Preço manual</h3><div class="row"><input id="manualName" placeholder="Nome da currency"><input id="manualPrice" type="number" min="0" step="any" placeholder="Divine/un."><button data-act="manualPrice">Salvar preço</button></div><div id="priceList"></div></div>'
+    '</select><button data-act="refresh">Atualizar categoria</button><button data-act="leagues">Consultar ligas</button></div><div id="lastQuote"></div><p id="marketMessage" role="status"></p><small id="support"></small><details><summary>Detalhes técnicos</summary><pre id="diagnostics"></pre></details><h3>Preço manual</h3><div class="row"><input id="manualName" placeholder="Nome da currency" list="marketNames"><datalist id="marketNames"></datalist><input id="manualPrice" type="number" min="0" step="any" placeholder="Divine/un."><button data-act="manualPrice">Salvar preço</button></div>' +
+    marketTools() +
+    "</div>"
   );
 }
 function goals() {
@@ -396,7 +384,7 @@ function render() {
         (t, i) =>
           `<button class="${i === page ? "active" : ""}" data-page="${i}">${t}</button>`,
       )
-      .join("") + '<div class="foot">● Armazenamento local<br>v1.1.0</div>';
+      .join("") + '<div class="foot">● Armazenamento local<br>v1.2.0</div>';
   if (store.blocked) {
     $("#marketStatus").hidden = true;
     $("#nav").innerHTML = "";
@@ -426,6 +414,16 @@ function download(name, content, type = "application/json") {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 document.addEventListener("input", (e) => {
+  if (["marketSearch", "marketCategory", "sortMarket"].includes(e.target.id)) {
+    drawPrices(true);
+    return;
+  }
+  if (e.target.id === "manualName") {
+    const found = lookup(e.target.value);
+    $("#manualPrice").placeholder = found
+      ? "Atual " + fmt(found.price) + " D"
+      : "Sem cotação · D/un.";
+  }
   if (e.target.dataset.field) {
     editField(e.target);
     return;
@@ -565,7 +563,12 @@ document.addEventListener("click", async (e) => {
       editorAction(a);
       return;
     }
+    if (a.turn || a.setprice || a.clearprice) {
+      manualAction(a);
+      return;
+    }
     if (a.page !== undefined) {
+      pricePage = 0;
       page = +a.page;
       render();
       return;
@@ -662,8 +665,15 @@ document.addEventListener("click", async (e) => {
           price < 0
         )
           throw Error("Informe currency, quantidade e cotação válida.");
+        const priceOrigin = manual !== "" ? "manual" : item.priceOrigin,
+          quotedAt = manual !== "" ? Date.now() : (item.quotedAt ?? null);
         const old = d.entries.find(
-          (x) => x.name === name && x.kind === kind && x.price === price,
+          (x) =>
+            x.name === name &&
+            x.kind === kind &&
+            x.price === price &&
+            x.priceOrigin === priceOrigin &&
+            (manual !== "" || x.quotedAt === quotedAt),
         );
         if (old) old.qty += qty;
         else
@@ -673,6 +683,8 @@ document.addEventListener("click", async (e) => {
             price,
             kind,
             image: FarmTools.icon(item?.image),
+            priceOrigin,
+            quotedAt,
           });
         break;
       }
@@ -734,6 +746,8 @@ document.addEventListener("click", async (e) => {
               name: name.trim(),
               qty: qty / uses,
               originalQty: qty,
+              priceOrigin: "preset",
+              quotedAt: Date.now(),
               price,
               uses,
               kind: "cost",
@@ -763,17 +777,9 @@ document.addEventListener("click", async (e) => {
         db.goal = { name: $("#goalName").value, target, current };
         break;
       }
-      case "manualPrice": {
-        const name = $("#manualName").value.trim(),
-          raw = $("#manualPrice").value,
-          price = Number(raw);
-        if (!name || raw === "" || !Number.isFinite(price) || price < 0)
-          throw Error("Preço inválido");
-        if (name in Object.prototype) throw Error("Nome inválido");
-        (db.manual[db.league] ??= {})[name] = { name, price };
-        break;
-      }
-
+      case "manualPrice":
+        manualAction(a);
+        return;
       case "refresh":
       case "all": {
         const cat = a.act === "refresh" ? $("#category").value : null;
@@ -852,7 +858,15 @@ window.__TAURI__?.core
 initKeys();
 syncLeagues(false, true);
 setInterval(() => {
-  syncLeagues();
-  if (!store.blocked && page === 4) refreshPrices();
+  if (store.blocked) return;
+  syncLeagues().then(() => {
+    if (prices.due()) loadMarket();
+    refreshPrices();
+  });
 }, 60000);
-window.addEventListener("online", () => loadMarket());
+window.addEventListener("online", () => {
+  if (!store.blocked) syncLeagues().then(() => loadMarket());
+});
+window.addEventListener("offline", () => {
+  if (!store.blocked) refreshPrices();
+});

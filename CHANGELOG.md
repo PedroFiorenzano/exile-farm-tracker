@@ -1,5 +1,13 @@
 # Histórico de alterações
 
+## 1.2.0 — 28/12/2026
+
+- Revalidação periódica do mercado por categoria com validade, repetição controlada e fila sem consultas simultâneas duplicadas.
+- Última atualização, idade, estado, origem, filtros e ordenação por nome e valor. Equivalências em Divine, Exalted e Chaos pelas referências disponíveis na liga.
+- Cadastro, edição e remoção de preços manuais sem substituir os dados do PoE.ninja.
+- Origem e data de cotação nos novos lançamentos. Edições explícitas de nome ou preço ficam identificadas. Valores, históricos e formatos de backup anteriores preservados.
+- Consulta nativa das duas ligas, teste de alterações manuais com lucro histórico preservado e verificação da revalidação por relógio controlado.
+
 ## 1.1.0 — 28/12/2026
 
 - Controle único de início, pausa e retomada. Medição em ms e atalhos globais configuráveis pelo plugin oficial do Tauri.

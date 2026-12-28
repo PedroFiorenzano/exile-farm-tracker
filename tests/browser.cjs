@@ -245,6 +245,50 @@ async function run() {
         ),
       ),
     );
+    await p.clock.install();
+    await p.reload();
+    await p.waitForSelector("#headerLeague");
+    await p.evaluate(() => {
+      window.calls = [];
+      window.__TAURI__.core.invoke = async (cmd, args) => {
+        if (cmd === "leagues")
+          return {
+            status: 200,
+            items: [{ id: db.league }, { id: "Standard" }],
+          };
+        if (cmd === "market") {
+          calls.push(args);
+          return { status: 304, etag: "test" };
+        }
+      };
+      db.market[db.league] = Object.fromEntries(
+        categories.map((c) => [
+          c,
+          {
+            at: Date.now(),
+            etag: "test",
+            items: [{ name: "Teste", id: "fixture", price: 1 }],
+          },
+        ]),
+      );
+      save();
+    });
+    await p.clock.fastForward(1800000);
+    assert.equal(await p.evaluate(() => calls.length), 0);
+    await p.clock.fastForward(1860000);
+    await p.clock.runFor(16000);
+    assert.equal(await p.evaluate(() => calls.length), 15);
+    assert.ok(
+      await p.evaluate(() =>
+        calls.every((x) => x.etag === "test" && x.league === db.league),
+      ),
+    );
+    assert.deepEqual(await p.evaluate(() => db.sessions), good.sessions);
+    await p.clock.fastForward(120000);
+    assert.equal(await p.evaluate(() => calls.length), 15);
+    console.log(
+      "OK relógio controlado, expiração, revalidação periódica e histórico",
+    );
     assert.deepEqual(errors, []);
     console.log("OK importação, falha de gravação, proteção e recuperação");
   } finally {

@@ -52,18 +52,20 @@ Etapa inicial concluída com Git local, cópia externa dos dados e documentaçã
 
 - Pesquisa com teclado, aliases em português, ícones de itens disponíveis, edição de quantidades e agrupamento por tipo e preço.
 
-### V1.2.0 — Mercado inteligente
+### V1.2.0 — Mercado inteligente (implementada e testada, aguardando validação manual)
 
 - Priorizar a integração existente com PoE.ninja.
 - Manter testes de integração das categorias, do cache, da origem e do horário dos preços implementados na corretiva.
-- Complementar a atualização inicial e manual com atualização periódica das cotações, respeitando as diretrizes do serviço e preservando a última resposta válida.
+- Revalidação periódica por categoria, sem duplicação e com conservação do último preço válido.
+- Estado e idade do mercado, busca, categorias, ordenação e equivalências em Divine, Exalted e Chaos.
+- Preços manuais reversíveis e gravação de origem e data nos lançamentos. Não atribuir metadados fictícios ao histórico legado.
 - Avaliar o proxy de cache recomendado pelo PoE.ninja antes da distribuição em escala.
 
 - Permitir remover substituições manuais.
 - Preservar os preços históricos.
 - Não utilizar preços de Standard silenciosamente quando outra liga estiver selecionada.
 
-### V1.3.0 — Banco de dados
+### V1.3.0 — Banco de dados (não iniciada)
 
 - Migrar para SQLite com segurança.
 - Preservar integralmente os dados existentes.

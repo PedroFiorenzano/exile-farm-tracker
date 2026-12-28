@@ -28,6 +28,11 @@
         number(x.qty) &&
         x.qty > 0 &&
         number(x.price) &&
+        (x.priceOrigin === undefined ||
+          ["manual", "automatic", "reference", "preset", "edited"].includes(
+            x.priceOrigin,
+          )) &&
+        (x.quotedAt == null || number(x.quotedAt)) &&
         Number.isFinite(x.qty * x.price) &&
         ["uses", "originalQty"].every(
           (k) => x[k] === undefined || (number(x[k]) && x[k] > 0),
@@ -74,6 +79,7 @@
         (c) =>
           obj(c) &&
           number(c.at) &&
+          (c.quotedAt === undefined || number(c.quotedAt)) &&
           (c.etag === undefined || (str(c.etag) && !/[\r\n]/.test(c.etag))) &&
           (c.until === undefined || number(c.until)) &&
           list(c.items, (i) => price(i) && str(i.id)),
@@ -136,7 +142,15 @@
       number(x.goal.target) &&
       number(x.goal.current) &&
       validMarket(x.market) &&
-      dict(x.manual, (m) => dict(m, (v, k) => price(v) && v.name === k)) &&
+      dict(x.manual, (m) =>
+        dict(
+          m,
+          (v, k) =>
+            price(v) &&
+            (v.quotedAt === undefined || number(v.quotedAt)) &&
+            v.name === k,
+        ),
+      ) &&
       (x.leagues === undefined || leagues(x.leagues)) &&
       (x.leaguesAt === undefined || number(x.leaguesAt))
     );

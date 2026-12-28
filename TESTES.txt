@@ -1,3 +1,27 @@
+EFT 1.2.0 — 28/12/2026 — Windows x64
+
+npm test — 27 testes aprovados, nenhuma falha.
+npm run test:ui — Edge com ponte simulada aprovado. O relógio controlado
+avançou além de uma hora, sem consulta antes do vencimento, com 15 revalidações
+condicionais depois e nenhuma duplicação. Sessões preservadas.
+cargo test --locked --offline -- --include-ignored --nocapture em src-tauri —
+dois testes aprovados, inclusive consulta HTTPS real de seis ligas.
+npm run build — executável e instalador NSIS x64 gerados, versão 1.2.0.
+npm run test:native — aprovado no release com dois processos WebView2 em
+perfil temporário. Conquerors of Wraeclast, 15/15 categorias, 695 nomes.
+Standard, 10/15 categorias, 50 nomes. As outras cinco retornaram sem preços
+utilizáveis. Verificados atalhos globais com repetição e janela de teste externa
+em primeiro plano (1309 ms), navegação e edição, filtros, preço manual e retorno
+ao automático. Mapa e lucro preservados. Liga, sessão, preferências e catálogo
+persistiram no reinício. Cache vazio e offline induzido no WebView verificados.
+
+Limites desta execução
+Nenhum teste no jogo ou em seu processo. Não foi testada a combinação de jogo
+em tela cheia e níveis de privilégio diferentes. A expiração de uma hora foi
+acelerada no Edge. A rede do Windows não foi desligada. Não houve instalação
+no perfil pessoal, assinatura ou publicação. EFT_PUBLIC_CONTACT pendente.
+Pontos de recuperação em Git, v1.0.2 em 3614e8f e v1.1.0 em 35549de.
+
 EFT 1.1.0 — 28/12/2026 — Windows x64
 
 22 testes Node aprovados. Edge com captura de teclas, conflito, desativação,

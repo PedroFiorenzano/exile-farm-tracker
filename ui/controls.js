@@ -144,7 +144,13 @@ function previewPrice() {
 }
 function refreshPrices() {
   const { rows, summary, running, retry } = prices.report();
+  const { status, latest } = prices.report();
+  $("#quoteStatus").dataset.status = status;
   $("#quoteStatus").textContent = summary;
+  if ($("#lastQuote"))
+    $("#lastQuote").textContent = latest
+      ? "Última atualização · " + MarketView.stamp(latest)
+      : "Ainda não há preços online para esta liga.";
   if ($("#currency")) {
     previewPrice();
     if (!$("#suggestions").hidden) suggest(false);
@@ -193,12 +199,8 @@ function refreshPrices() {
   ]
     .filter(Boolean)
     .join("\n");
-  $("#priceList").innerHTML = catalog()
-    .map((x) =>
-      line(
-        esc(x.name) + " <small>" + esc(x.source || "Manual") + "</small>",
-        fmt(x.price) + " D",
-      ),
-    )
+  $("#marketNames").innerHTML = catalog()
+    .map((x) => '<option value="' + esc(x.name) + '"></option>')
     .join("");
+  drawPrices();
 }

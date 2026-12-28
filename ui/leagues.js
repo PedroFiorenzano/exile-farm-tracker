@@ -51,7 +51,11 @@ function createLeagueService(invoke, storage, now = () => Date.now()) {
             : Date.parse(result.retry) || 0,
         );
       const items = result.status === 304 ? cache.items : result.items;
-      if (![200, 304].includes(result.status) || !DataEFT.leagues(items))
+      if (
+        result.noStore ||
+        ![200, 304].includes(result.status) ||
+        !DataEFT.leagues(items)
+      )
         throw Error("HTTP " + result.status + " · lista inválida");
       const at = now();
       cache = {

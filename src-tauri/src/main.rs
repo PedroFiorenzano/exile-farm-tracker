@@ -75,9 +75,16 @@ async fn overview(mut req: reqwest::RequestBuilder, etag: Option<String>) -> Res
             .and_then(|v| v.to_str().ok())
             .unwrap_or("")
     };
-    let age = field(header::CACHE_CONTROL)
-        .split(',')
-        .find_map(|s| s.trim().strip_prefix("max-age=")?.parse::<u64>().ok());
+    let policy = field(header::CACHE_CONTROL).to_ascii_lowercase();
+    let age = policy.split(',').find_map(|s| {
+        s.trim()
+            .strip_prefix("max-age=")?
+            .trim_matches('"')
+            .parse::<u64>()
+            .ok()
+    });
+    let no_store = policy.split(',').any(|s| s.trim() == "no-store");
+    let no_cache = policy.split(',').any(|s| s.trim() == "no-cache");
     let retry = field(header::RETRY_AFTER).to_string();
     let tag = field(header::ETAG).to_string();
     let status = res.status().as_u16();
@@ -86,7 +93,9 @@ async fn overview(mut req: reqwest::RequestBuilder, etag: Option<String>) -> Res
     } else {
         None
     };
-    Ok(json!({"status":status,"items":items,"etag":tag,"maxAge":age,"retry":retry}))
+    Ok(
+        json!({"status":status,"items":items,"etag":tag,"maxAge":age,"retry":retry,"noStore":no_store,"noCache":no_cache}),
+    )
 }
 
 #[tauri::command]
