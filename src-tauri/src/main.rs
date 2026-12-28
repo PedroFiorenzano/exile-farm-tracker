@@ -1,4 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod shortcuts;
 use reqwest::{header, Client};
 use serde_json::{json, Value};
 
@@ -100,7 +101,9 @@ async fn market(league: String, category: String, etag: Option<String>) -> Resul
 }
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
+            shortcuts::configure_keys,
             market,
             leagues,
             contact_configured

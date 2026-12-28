@@ -172,7 +172,10 @@ async function restore(x) {
   db = x;
   if (!save(true)) return;
   archive = filter = "";
-  editMap = editStrategy = null;
+  editMap = editStrategy = viewed = null;
+  forms.clear();
+  editDrafts.clear();
+  await initKeys();
   page = 6;
   render();
   syncLeagues(false, true);
@@ -196,16 +199,14 @@ function draft() {
   return (db.drafts[s.id] ??= {
     entries: structuredClone(s.preset || strategy()?.preset || []),
     elapsed: 0,
+    elapsedMs: 0,
     start: null,
     deaths: 0,
     notes: "",
   });
 }
 function seconds(d) {
-  return (
-    d.elapsed +
-    (d.start ? Math.max(0, Math.floor((Date.now() - d.start) / 1000)) : 0)
-  );
+  return FarmTools.elapsed(d) / 1000;
 }
 function rows() {
   return db.sessions
@@ -232,8 +233,7 @@ function catalog() {
 function pauseActive() {
   const d = draft();
   if (d?.start) {
-    d.elapsed = seconds(d);
-    d.start = null;
+    FarmTools.set(d, FarmTools.elapsed(d));
   }
 }
 function begin(id) {
@@ -306,15 +306,15 @@ function activePanel() {
     d = draft();
   if (!s)
     return '<div class="panel"><h3>Sessão ativa</h3><p>Crie ou selecione uma estratégia para começar.</p><button class="goldbtn" data-page="1">Escolher estratégia</button></div>';
-  return `<div class="panel"><h3>Sessão ativa</h3><h2>⚔ ${esc(s.name)}</h2><span class="chip">${esc(s.league)}</span><span class="chip">T${strategy()?.tier || 15}</span><span class="chip">${s.target} mapas</span><p>Mapa ${Math.min(s.maps.length + 1, s.target)} / ${s.target}</p><div class="slots">${Array.from({ length: Math.min(s.target, 100) }, (_, i) => `<span class="slot ${i < s.maps.length ? "done" : ""}">${i < s.maps.length ? "✓" : i + 1}</span>`).join("")}</div>${s.maps.length >= s.target ? '<p class="green">Sessão concluída!</p><button data-page="1">Nova sessão</button>' : `<div class="timer" id="timer">${clock(seconds(d))}</div><div class="row"><button class="start grow" data-act="start">▶ Iniciar</button><button data-act="pause">Ⅱ Pausar</button><button data-act="reset">↺ Zerar</button></div><label>Tempo manual (segundos)</label><div class="row"><input id="manualTime" type="number" min="1" placeholder="Ex.: 360"><button data-act="time">Aplicar</button></div>`}</div>`;
+  return `<div class="panel"><h3>Sessão ativa</h3><h2>⚔ ${esc(s.name)}</h2><span class="chip">${esc(s.league)}</span><span class="chip">T${strategy()?.tier || 15}</span><span class="chip">${s.target} mapas</span><p>Mapa ${Math.min(s.maps.length + 1, s.target)} / ${s.target}</p><div class="slots">${slotButtons(s)}</div>${selectedMap() ? `<p>Visualizando mapa ${s.maps.indexOf(selectedMap()) + 1} · concluído</p><button class="goldbtn" data-act="backActive">${d ? "Voltar ao mapa ativo" : "Voltar ao resumo"}</button>` : ""}${s.maps.length >= s.target ? '<p class="green">Sessão concluída!</p><button data-page="1">Nova sessão</button>' : `<div class="timer" id="timer">${clock(seconds(d))}</div><div class="row"><button class="start grow" data-act="toggle">▶ Iniciar</button><button data-act="reset">↺ Zerar</button></div><label>Tempo manual (segundos)</label><div class="row"><input id="manualTime" type="number" step="0.001" min="0.001" placeholder="Ex.: 360"><button data-act="time">Aplicar</button></div>`}</div>`;
 }
 function register() {
+  if (selectedMap()) return editor(viewed);
   const s = session(),
     d = draft();
   if (!s || s.maps.length >= s.target)
     return '<div class="panel"><h3>Adicionar registro</h3><p>Selecione uma sessão em andamento.</p></div>';
-  const cat = catalog();
-  return `<div class="panel"><h3>Adicionar registro</h3><div class="row"><button class="grow ${kind === "cost" ? "goldbtn" : ""}" data-kind="cost">Investimento (custo)</button><button class="grow ${kind === "loot" ? "goldbtn" : ""}" data-kind="loot">Drops (loot)</button></div><div class="row"><div class="grow"><label>Currency ou material</label><input class="wide" id="currency" list="currencies" placeholder="Buscar currency"><datalist id="currencies">${cat.map((x) => `<option value="${esc(x.name)}">`).join("")}</datalist></div><div><label>Quantidade</label><input id="qty" type="number" min="0.001" step="any" value="1" style="width:90px"></div><button class="goldbtn" data-act="add">＋ Adicionar</button></div><label>Preço manual em Divine/un. (somente se necessário)</label><input id="price" type="number" min="0" step="any" placeholder="Automático"><p id="quotePreview" class="muted" role="status"></p><div class="subgrid">${["cost", "loot"].map((k) => `<div><h3>${k === "cost" ? "Investimentos" : "Drops obtidos"}</h3>${d.entries.map((e, i) => (e.kind === k ? line(`${fmt(e.qty)} × ${esc(e.name)}`, `${fmt(e.qty * e.price)} D <button data-remove="${i}" title="Remover">×</button>`) : "")).join("") || '<p class="muted">Nenhum registro</p>'}${line("Total", fmt(sum(d.entries, k)) + " D")}</div>`).join("")}</div><div class="row"><div><label>Mortes</label><input id="deaths" type="number" min="0" value="${d.deaths}" style="width:80px"></div><div class="grow"><label>Observações</label><input class="wide" id="mapNotes" value="${esc(d.notes)}"></div></div><button class="goldbtn wide" style="margin-top:12px" data-act="finish">✓ Finalizar mapa</button></div>`;
+  return `<div class="panel"><h3>Adicionar registro</h3><div class="row"><button class="grow ${kind === "cost" ? "goldbtn" : ""}" data-kind="cost">Investimento (custo)</button><button class="grow ${kind === "loot" ? "goldbtn" : ""}" data-kind="loot">Drops (loot)</button></div><div class="row"><div class="grow lookup"><label>Currency ou material</label><input class="wide" autocomplete="off" id="currency" placeholder="Buscar currency"><div id="suggestions" hidden></div></div><div><label>Quantidade</label><input id="qty" type="number" min="0.001" step="any" value="1" style="width:90px"></div><button class="goldbtn" data-act="add">＋ Adicionar</button></div><label>Preço manual em Divine/un. (somente se necessário)</label><input id="price" type="number" min="0" step="any" placeholder="Automático"><p id="quotePreview" class="muted" role="status"></p><div class="subgrid">${["cost", "loot"].map((k) => `<div><h3>${k === "cost" ? "Investimentos" : "Drops obtidos"}</h3>${d.entries.map((e, i) => (e.kind === k ? entryLine(e, i) : "")).join("") || '<p class="muted">Nenhum registro</p>'}${line("Total", fmt(sum(d.entries, k)) + " D")}</div>`).join("")}</div><div class="row"><div><label>Mortes</label><input id="deaths" type="number" min="0" value="${d.deaths}" style="width:80px"></div><div class="grow"><label>Observações</label><input class="wide" id="mapNotes" value="${esc(d.notes)}"></div></div><button class="goldbtn wide" style="margin-top:12px" data-act="finish">✓ Finalizar mapa</button></div>`;
 }
 function dashboard() {
   const s = stats(rows());
@@ -367,14 +367,9 @@ function history() {
       (s) =>
         `<h3 style="margin-top:18px">${esc(s.name)} · ${esc(s.character || "Sem personagem")} · ${s.maps.length}/${s.target}</h3>${s.maps.map((r, i) => line(`Mapa ${r.index} · ${clock(r.time)} · ${esc(r.date.slice(0, 10))}`, `${fmt(stats([r]).net)} D <button data-mapedit="${s.id}:${r.id}">Editar</button> <button data-mapdelete="${s.id}:${r.id}">Excluir</button>`)).join("")}`,
     )
-    .join("")}</div>${editMap ? mapEditor() : ""}`;
+    .join("")}</div>${editMap ? editor(editMap) : ""}`;
 }
-function mapEditor() {
-  const [sid, rid] = editMap.split(":"),
-    r = db.sessions.find((s) => s.id === sid)?.maps.find((r) => r.id === rid);
-  if (!r) return "";
-  return `<div class="panel"><h3>Editar mapa</h3><label>Tempo em segundos</label><input id="editTime" type="number" value="${r.time}"><label>Registros (tipo; nome; quantidade; preço Divine)</label><textarea id="editEntries" rows="6">${esc(r.entries.map((e) => `${e.kind};${e.name};${e.qty};${e.price}`).join("\n"))}</textarea><button data-act="saveMapEdit">Salvar edição</button></div>`;
-}
+
 const categories = Pricing.categories;
 function market() {
   return (
@@ -392,7 +387,7 @@ function goals() {
   return `<div class="panel"><h3>Meta de patrimônio</h3><label>Objetivo</label><input id="goalName" value="${esc(g.name)}"><label>Preço alvo (Divine)</label><input id="goalTarget" type="number" min="0" value="${g.target}"><label>Patrimônio atual (Divine)</label><input id="goalCurrent" type="number" min="0" value="${g.current}"><button data-act="goal">Salvar meta</button><div class="bar" style="margin-top:16px"><i style="width:${Math.min(100, (g.current / Math.max(1, g.target)) * 100)}%"></i></div>${line("Faltam", fmt(left) + " D")}${line("Horas estimadas", s.h > 0 ? fmt(left / s.h) + " h" : "Sem dados suficientes")}</div>`;
 }
 function settings() {
-  return `<div class="panel"><h3>Configurações</h3><label for="league">Liga para novos farms</label><select id="league"></select> <button data-act="leagues">Consultar ligas</button><label>Personagem / build</label><input id="character" value="${esc(db.character)}"><label class="chip"><input type="checkbox" id="confirmReset" ${db.confirmReset !== false ? "checked" : ""}> Solicitar confirmação antes de zerar o cronômetro</label><p class="pending" id="pending"></p><button data-act="settings">Salvar</button><h3 style="margin-top:20px">Backup e portabilidade</h3><button data-act="backup">Exportar JSON</button> <button data-act="import">Importar JSON / estratégia</button><button data-act="recover">Restaurar cópia anterior</button> <button data-act="previous">Exportar cópia anterior</button><input type="file" id="file" accept=".json" hidden><p class="muted">Dados locais neste dispositivo. Exporte backups regularmente. Não há sincronização automática.</p></div>`;
+  return `<div class="panel"><h3>Configurações</h3><label for="league">Liga para novos farms</label><select id="league"></select> <button data-act="leagues">Consultar ligas</button><label>Personagem / build</label><input id="character" value="${esc(db.character)}"><label class="chip"><input type="checkbox" id="confirmReset" ${db.confirmReset !== false ? "checked" : ""}> Solicitar confirmação antes de zerar o cronômetro</label>${shortcutPanel()}<p class="pending" id="pending"></p><button data-act="settings">Salvar</button><h3 style="margin-top:20px">Backup e portabilidade</h3><button data-act="backup">Exportar JSON</button> <button data-act="import">Importar JSON / estratégia</button><button data-act="recover">Restaurar cópia anterior</button> <button data-act="previous">Exportar cópia anterior</button><input type="file" id="file" accept=".json" hidden><p class="muted">Dados locais neste dispositivo. Exporte backups regularmente. Não há sincronização automática.</p></div>`;
 }
 function render() {
   $("#nav").innerHTML =
@@ -401,7 +396,7 @@ function render() {
         (t, i) =>
           `<button class="${i === page ? "active" : ""}" data-page="${i}">${t}</button>`,
       )
-      .join("") + '<div class="foot">● Armazenamento local<br>v1.0.2</div>';
+      .join("") + '<div class="foot">● Armazenamento local<br>v1.1.0</div>';
   if (store.blocked) {
     $("#marketStatus").hidden = true;
     $("#nav").innerHTML = "";
@@ -420,6 +415,8 @@ function render() {
     settings,
   ][page]();
   updateStatus();
+  restoreForm();
+  paintTimer();
 }
 function download(name, content, type = "application/json") {
   const a = document.createElement("a");
@@ -429,7 +426,16 @@ function download(name, content, type = "application/json") {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 document.addEventListener("input", (e) => {
-  if (["currency", "price", "qty"].includes(e.target.id)) previewPrice();
+  if (e.target.dataset.field) {
+    editField(e.target);
+    return;
+  }
+  if (["currency", "price", "qty", "manualTime"].includes(e.target.id)) {
+    rememberForm();
+    previewPrice();
+    if (e.target.id === "currency") suggest();
+  }
+  if (e.target.id.startsWith("enable")) pendingSettings();
   if (["character", "confirmReset", "league"].includes(e.target.id))
     pendingSettings();
   const d = draft();
@@ -450,6 +456,18 @@ document.addEventListener("input", (e) => {
   }
 });
 document.addEventListener("change", async (e) => {
+  if (e.target.dataset.count !== undefined) {
+    const entry = draft().entries[Number(e.target.dataset.count)],
+      qty = Number(e.target.value);
+    if (!(qty > 0 && Number.isFinite(qty))) {
+      e.target.value = entry.qty;
+      toast("Quantidade inválida");
+      return;
+    }
+    entry.qty = qty;
+    if (save()) render();
+    return;
+  }
   if (e.target.id === "headerLeague") {
     const chosen = e.target.value;
     e.target.value = available(db.league) ? db.league : "";
@@ -522,6 +540,31 @@ document.addEventListener("click", async (e) => {
     )
       throw Error("Selecione uma liga ativa em Configurações.");
 
+    if (a.capture !== undefined) {
+      await captureKey(+a.capture);
+      return;
+    }
+    if (a.pick !== undefined) {
+      pick(+a.pick);
+      return;
+    }
+    if (a.act === "toggle") {
+      toggleTimer();
+      return;
+    }
+    if (a.slot !== undefined || a.act === "backActive") {
+      const r = s.maps[+a.slot];
+      viewed = r ? s.id + ":" + r.id : null;
+      render();
+      return;
+    }
+    if (
+      a.erase !== undefined ||
+      ["append", "discardEdit", "saveMapEdit"].includes(a.act)
+    ) {
+      editorAction(a);
+      return;
+    }
     if (a.page !== undefined) {
       page = +a.page;
       render();
@@ -537,6 +580,7 @@ document.addEventListener("click", async (e) => {
       return;
     }
     if (a.resume) {
+      viewed = null;
       pauseActive();
       db.active = a.resume;
       page = 2;
@@ -592,33 +636,24 @@ document.addEventListener("click", async (e) => {
       }
     }
     switch (a.act) {
-      case "start":
-        if (!d.start) d.start = Date.now();
-        break;
-      case "pause":
-        d.elapsed = seconds(d);
-        d.start = null;
-        break;
       case "reset":
         await resetTimer();
         return;
       case "time": {
         const n = Number($("#manualTime").value);
         if (!(n > 0)) throw Error("Informe segundos positivos");
-        d.elapsed = Math.floor(n);
-        d.start = null;
+        if (n < 0.001) throw Error("Tempo mínimo de 1 ms");
+        FarmTools.set(d, Math.round(n * 1000));
+        if (forms.has(formKey())) forms.get(formKey()).manualTime = "";
         break;
       }
       case "add": {
-        const name = $("#currency").value.trim(),
+        const rawName = $("#currency").value.trim(),
+          item = lookup(rawName),
+          name = item?.name || rawName,
           qty = Number($("#qty").value),
           manual = $("#price").value,
-          price =
-            manual !== ""
-              ? Number(manual)
-              : catalog().find(
-                  (x) => x.name.toLowerCase() === name.toLowerCase(),
-                )?.price;
+          price = manual !== "" ? Number(manual) : item?.price;
         if (
           !name ||
           !Number.isFinite(qty) ||
@@ -631,7 +666,14 @@ document.addEventListener("click", async (e) => {
           (x) => x.name === name && x.kind === kind && x.price === price,
         );
         if (old) old.qty += qty;
-        else d.entries.push({ name, qty, price, kind });
+        else
+          d.entries.push({
+            name,
+            qty,
+            price,
+            kind,
+            image: FarmTools.icon(item?.image),
+          });
         break;
       }
       case "finish":
@@ -640,10 +682,12 @@ document.addEventListener("click", async (e) => {
           id: uid(),
           date: new Date().toISOString(),
           time: seconds(d),
+          timeMs: 0,
           entries: structuredClone(d.entries),
           deaths: d.deaths,
           notes: d.notes,
         });
+        s.maps.at(-1).timeMs = Math.round(s.maps.at(-1).time * 1000);
         delete db.drafts[s.id];
         if (s.maps.length < s.target) draft();
 
@@ -707,26 +751,6 @@ document.addEventListener("click", async (e) => {
         db.strategies = db.strategies.filter((x) => x.id !== st.id);
         db.strategies.push(st);
         editStrategy = null;
-        break;
-      }
-      case "saveMapEdit": {
-        const [sid, rid] = editMap.split(":"),
-          r = db.sessions
-            .find((s) => s.id === sid)
-            .maps.find((r) => r.id === rid),
-          time = Number($("#editTime").value),
-          entries = $("#editEntries")
-            .value.split("\n")
-            .filter((x) => x.trim())
-            .map((l) => {
-              const [kind, name, q, p] = l.split(";");
-              return { kind, name, qty: Number(q), price: Number(p) };
-            });
-        if (!(time > 0) || !validEntries(entries))
-          throw Error("Dados inválidos");
-        r.time = time;
-        r.entries = entries;
-        editMap = null;
         break;
       }
       case "settings":
@@ -793,8 +817,13 @@ document.addEventListener("click", async (e) => {
       )
     )
       return;
-    if (a.act === "finish") toast("Mapa salvo");
+    if (a.act === "finish") {
+      clearInputs();
+      toast("Mapa salvo");
+    }
+    if (a.act === "add") forms.delete(formKey());
     render();
+    if (a.act === "add") $("#currency")?.focus();
   } catch (err) {
     toast(err.message);
   }
@@ -820,6 +849,7 @@ window.__TAURI__?.core
     if (!store.blocked) refreshPrices();
   })
   .catch(() => {});
+initKeys();
 syncLeagues(false, true);
 setInterval(() => {
   syncLeagues();

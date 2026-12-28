@@ -35,6 +35,12 @@ Aplicativo desktop local para registro e comparação de farms no Path of Exile 
 - Não pedir nem enviar contatos pessoais dos jogadores. O User-Agent deve identificar o EFT e a versão. Usar exclusivamente EFT_PUBLIC_CONTACT na compilação Rust para o contato público oficial. Sem endereço oficial, indicar a pendência e não inventar contato. Usar apenas contatos autorizados em desenvolvimento.
 - Manter estatísticas no Dashboard e controles no Farm ativo. Usar modais próprios em português em vez de alertas do navegador. Zerar apenas o tempo, respeitando a preferência persistente inclusive nos futuros atalhos.
 
+## Farm ativo
+
+- Usar o plugin oficial de atalhos globais do Tauri 2. Ctrl+F9 alterna o cronômetro e Ctrl+F10 solicita zerar. Respeitar a captura, desativação e confirmação. Não mudar o foco de outros aplicativos nem enviar eventos ao jogo.
+- Manter milissegundos e compatibilidade com tempos anteriores em segundos. O mapa visualizado nunca determina o alvo dos atalhos.
+- Preservar edições durante a navegação. Só alterar dados de mapas concluídos por edição explícita. Usar imagens de itens somente nas origens permitidas.
+
 ## Verificações
 
 Nas mudanças de integração, compilar antes de executar npm run test:native em perfil isolado. Separar evidências nativas dos testes simulados.

@@ -41,12 +41,15 @@
         code: "EMPTY",
       });
     if (!data.lines.length) throw noPrices();
-    const names = new Map();
+    const names = new Map(),
+      images = new Map();
     for (const entries of [data.core.items, data.items])
       if (Array.isArray(entries))
         for (const i of entries)
-          if (typeof i?.name === "string" && i.name.trim())
+          if (typeof i?.name === "string" && i.name.trim()) {
             names.set(i.id, i.name.trim());
+            if (i.image) images.set(i.id, i.image);
+          }
     const divine = data.lines.find(
       (x) => x?.id === "divine" || names.get(x?.id) === "Divine Orb",
     );
@@ -69,6 +72,7 @@
       .map((x) => ({
         id: x.id,
         name: names.get(x.id) || x.id,
+        ...(images.has(x.id) ? { image: images.get(x.id) } : {}),
         price: x.primaryValue / base,
       }));
     if (

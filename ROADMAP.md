@@ -1,6 +1,6 @@
 # Exile Farm Tracker
 
-Etapa inicial concluída com Git local, cópia externa dos dados e documentação. A v1.0.1 apresentou problemas na validação manual. A execução autorizada termina na corretiva v1.0.2. A v1.1.0 depende de aprovação manual do proprietário.
+Etapa inicial concluída com Git local, cópia externa dos dados e documentação. A v1.0.1 apresentou problemas na validação manual. A autorização desta execução cobre a v1.1.0 e, após aprovação dos testes, a v1.2.0. O commit 3614e8f é o ponto de recuperação da v1.0.2 ainda em validação manual. Não iniciar a v1.3.0.
 
 ## Roadmap aprovado
 
@@ -35,7 +35,7 @@ Etapa inicial concluída com Git local, cópia externa dos dados e documentaçã
 - Modais do EFT e preferência persistente para zerar apenas o tempo. Dashboard estatístico e Farm ativo operacional.
 - Remoção do contato pessoal da interface e das consultas. Pendência externa de contato oficial via EFT_PUBLIC_CONTACT antes de distribuir publicamente.
 
-### V1.1.0 — Experiência de uso
+### V1.1.0 — Experiência de uso (implementada e testada)
 
 - Unificar os controles de iniciar, pausar e retomar o cronômetro em um único botão.
 - Manter o botão de zerar separado.
@@ -49,6 +49,8 @@ Etapa inicial concluída com Git local, cópia externa dos dados e documentaçã
 - Navegar entre mapas sem interromper o cronômetro do mapa ativo.
 - Recalcular as estatísticas após alterações.
 - Preservar campos ainda não salvos durante a navegação.
+
+- Pesquisa com teclado, aliases em português, ícones de itens disponíveis, edição de quantidades e agrupamento por tipo e preço.
 
 ### V1.2.0 — Mercado inteligente
 

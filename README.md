@@ -1,4 +1,4 @@
-# Exile Farm Tracker v1.0.2 — projeto fonte
+# Exile Farm Tracker v1.1.0 — projeto fonte
 Aplicativo independente, não afiliado à GGG. Interface inspirada no conceito aprovado, em português. Sem login. Não lê memória, inventário ou arquivos do jogo.
 
 ## Windows 10/11 — compilar
@@ -11,6 +11,14 @@ Aplicativo independente, não afiliado à GGG. Interface inspirada no conceito a
 
 ## Uso
 Escolha uma liga em Configurações e salve. Em Estratégias, crie Ritual + Abismo, marque as mecânicas, escolha 10 mapas e informe os custos recorrentes. Cada linha de custo usa nome;quantidade;preço unitário em Divine;mapas por uso. Exemplo `Tablet de Ritual;1;2;10` resulta em 0,2 Divine por mapa. Inicie uma sessão. Cronometre, pause durante intervalos, adicione currencies com quantidade e finalize. Preços ficam congelados em cada registro. Para mudar configuração sem misturar resultados, duplique a estratégia. O ranking usa lucro total / tempo total, não a média simples das taxas. O indicador conservador subtrai uma unidade do drop mais caro. Dez mapas são uma amostra pequena.
+
+## Cronômetro, mapas e atalhos
+
+Ctrl+F9 inicia, pausa ou retoma o mapa ativo. Ctrl+F10 zera somente o tempo e respeita a confirmação do EFT. Uma confirmação pendente fica na janela do tracker. Em Configurações clique em cada combinação, pressione o novo atalho e salve. Desmarque a ação para desativá-la. Use F1 a F24 ou combine Ctrl, Alt ou Shift com uma letra, número ou tecla de função. Se o Windows recusar, escolha outra combinação.
+
+O tempo é medido em milissegundos. Backups em segundos continuam válidos. Selecione um número concluído para consultar ou editar o mapa e salve explicitamente. O relógio acima pertence ao mapa ativo. Os rascunhos de edição e campos de busca ficam em memória durante a navegação. Antes de fechar o aplicativo, confirme os lançamentos e salve as edições desejadas.
+
+Busque pelo nome em inglês ou por um dos aliases em português. Use as setas e Enter, digite a quantidade e pressione Enter. Para um material sem cotação, preencha o preço. A quantidade de uma linha pode ser alterada diretamente. As imagens são carregadas do domínio de ativos do PoE.ninja quando indicadas na resposta.
 
 ## Ligas e mercado
 
@@ -47,7 +55,7 @@ Para restaurar a cópia externa da versão 1.0.0 no mesmo usuário Windows, fech
 - npm test executa testes unitários e de regressão.
 - npm run test:ui usa Playwright com Microsoft Edge no Windows em um perfil temporário, com a ponte Tauri simulada. Nos demais sistemas instale Chromium pelo Playwright.
 - Na pasta src-tauri, cargo test --locked -- --ignored --nocapture executa a consulta real opcional de ligas. Requer internet.
-- npm run test:native executa a versão release já compilada em dois processos com perfil WebView2 exclusivo de teste. Requer Windows, WebView2 e internet. Consulta as duas ligas e 15 categorias reais por liga. Evite repetir em sequência. A falha de rede é induzida no WebView.
+- npm run test:native executa a versão release já compilada em dois processos com perfil WebView2 exclusivo de teste. Requer Windows, WebView2 e internet. Consulta as duas ligas e 15 categorias reais por liga. Evite repetir em sequência. A falha de rede é induzida no WebView. O teste de atalhos abre uma janela de teste e verifica o foco antes de enviar as combinações a essa janela. Não interaja com o teclado durante o teste.
 - npm run build compila e gera o instalador NSIS. Consulte TESTES.txt para a cobertura verificada.
 
 A referência visual é referencia.png. As versões seguintes estão em ROADMAP.md.

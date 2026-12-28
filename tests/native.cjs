@@ -36,7 +36,7 @@ async function launch(test) {
     p.setDefaultTimeout(12000);
     p.on("pageerror", (e) => console.error("WebView", e.message));
     await p.waitForSelector("#nav button");
-    await test(p);
+    await test(p, proc.pid);
   } finally {
     await browser?.close();
     if (proc.exitCode === null) {
@@ -66,7 +66,7 @@ async function test() {
       })),
     );
   };
-  await launch(async (p) => {
+  await launch(async (p, pid) => {
     await p.waitForFunction(
       () => document.querySelector("#headerLeague").options.length >= 3,
     );
@@ -87,8 +87,16 @@ async function test() {
     assert.equal(await p.inputValue("#headerLeague"), season);
     await p.click('[data-page="1"]');
     await p.locator("[data-begin]").first().click();
-    assert.ok((await p.locator("#currencies option").count()) > 1);
-    await p.fill("#currency", "Exalted Orb");
+    assert.equal(
+      await p.evaluate(async () => {
+        await keyQueue;
+        return keyIssue;
+      }),
+      "",
+    );
+    await p.fill("#currency", "orbe exaltado");
+    await p.press("#currency", "Enter");
+    assert.equal(await p.inputValue("#currency"), "Exalted Orb");
     await p.fill("#qty", "2");
     exalted = await p.evaluate(
       () => catalog().find((x) => x.id === "exalted").price,
@@ -111,6 +119,53 @@ async function test() {
     await p.click('[data-page="0"]');
     assert.equal(await p.locator("#timer,#currency").count(), 0);
     await p.click('#main [data-page="2"]');
+    await p.fill("#manualTime", "50.375");
+    await p.click("[data-act=time]");
+    await p.click("[data-act=finish]");
+    await p.fill("#mapNotes", "rascunho");
+    await p.fill("#currency", "teste");
+    await p.click('[data-slot="0"]');
+    await p.fill("[data-field=notes]", "editado");
+    await new Promise((resolve, reject) => {
+      const child = spawn(
+        "powershell.exe",
+        [
+          "-NoProfile",
+          "-File",
+          path.resolve("tests/foreground.ps1"),
+          String(pid),
+        ],
+        { windowsHide: true, stdio: "inherit" },
+      );
+      child.on("exit", (code) =>
+        code ? reject(Error("Janela externa " + code)) : resolve(),
+      );
+    });
+    console.log(
+      "Atalhos",
+      await p.evaluate(() => [
+        keyIssue,
+        draft().elapsedMs,
+        draft().start,
+        document.querySelector("#decision").open,
+      ]),
+    );
+    await p.waitForSelector("#decision[open]");
+    const elapsed = await p.evaluate(() => draft().elapsedMs);
+    assert.ok(elapsed >= 900 && elapsed < 4000);
+    assert.equal(await p.evaluate(() => draft().start), null);
+    await p.click("#accept");
+    await p.waitForFunction(() => draft().elapsedMs === 0);
+    assert.equal(await p.inputValue("[data-field=notes]"), "editado");
+    await p.click("[data-act=saveMapEdit]");
+    assert.equal(await p.inputValue("#currency"), "teste");
+    assert.equal(await p.inputValue("#mapNotes"), "rascunho");
+    assert.equal(await p.evaluate(() => session().maps[0].timeMs), 50375);
+    assert.equal(
+      await p.evaluate(() => session().maps[0].entries[0].price),
+      exalted,
+    );
+    console.log("OK atalhos globais sem foco, mapa anterior e rascunho");
     await p.selectOption("#headerLeague", "Standard");
     await p.click("#accept");
     await p.waitForFunction(() => db.league === "Standard");

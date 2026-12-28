@@ -1,3 +1,14 @@
+EFT 1.1.0 — 28/12/2026 — Windows x64
+
+22 testes Node aprovados. Edge com captura de teclas, conflito, desativação,
+edição de mapa, agrupamento, tempo fracionário, rascunho e regressões aprovado.
+Cargo test offline aprovado. Release e NSIS compilados.
+WebView2 real em perfil de teste isolado, reutilizando o cache real durante
+repetições. EFT minimizado, janela WinForms do teste com foco, Ctrl+F9 duas vezes
+com repetição e Ctrl+F10 abriram a confirmação uma vez sem trocar o alvo. Tempo
+pausado de 1311 ms, edição anterior e rascunho intactos. Reinicialização aprovada.
+O jogo não estava em execução. Validar manualmente com PoE2 em primeiro plano.
+
 EFT 1.0.2 — 28/12/2026 — Windows x64
 
 Reprodução no executável nativo 1.0.1, em perfil isolado

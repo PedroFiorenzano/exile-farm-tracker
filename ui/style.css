@@ -13,3 +13,20 @@ dialog::backdrop{background:#070609bd}
 dialog p{line-height:1.55;color:#d0bda1}
 dialog .row{justify-content:flex-end;margin-top:22px}
 @media(max-width:560px){#marketStatus{text-align:left;width:100%}}
+
+.slot.current,.resumeTimer{background:#49351c;color:var(--gold);border-color:var(--gold)}
+.slot.selected{outline:2px solid var(--gold);outline-offset:1px}
+.slot.future{border-style:dashed}
+.pauseTimer{background:#775127;border-color:var(--gold)}
+.lookup{position:relative}
+#suggestions{position:absolute;top:100%;z-index:4;width:max(100%,min(330px,72vw));max-height:236px;overflow:auto;background:#19181a;border:1px solid var(--border);box-shadow:0 7px 18px #0009}
+#suggestions button{display:flex;align-items:center;width:100%;gap:7px;border:0;background:transparent;text-align:left}
+#suggestions button.chosen,#suggestions button:hover{background:#594023}
+#suggestions small{margin-left:auto}
+.itemIcon{width:26px;height:26px;object-fit:contain;vertical-align:middle;margin-right:5px}
+.entryQty{width:76px}
+.subgrid .line,.editRow{flex-wrap:wrap}
+.editRow{padding:8px 0;border-bottom:1px solid var(--border)}
+.editRow input{width:115px;display:block}
+#mapEditor h3,#pending+button,[data-act="append"]{margin-top:12px}
+#key0,#key1{min-width:118px;color:var(--gold)}

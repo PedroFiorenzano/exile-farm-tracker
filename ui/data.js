@@ -84,6 +84,7 @@
     if (
       !obj(x) ||
       x.version !== 1 ||
+      (x.shortcuts !== undefined && !FarmTools.validSettings(x.shortcuts)) ||
       (x.confirmReset !== undefined && typeof x.confirmReset !== "boolean") ||
       !(x.league === "" || name(x.league)) ||
       !str(x.contact) ||
@@ -106,7 +107,12 @@
           validEntries(s.preset) &&
           unique(
             s.maps,
-            (m) => details(m) && date(m.date) && number(m.time) && m.time > 0,
+            (m) =>
+              details(m) &&
+              (m.timeMs === undefined || count(m.timeMs)) &&
+              date(m.date) &&
+              number(m.time) &&
+              m.time > 0,
           ) &&
           s.maps.length <= s.target,
       )
@@ -122,6 +128,7 @@
           obj(d) &&
           details(d) &&
           number(d.elapsed) &&
+          (d.elapsedMs === undefined || count(d.elapsedMs)) &&
           (d.start === null || (number(d.start) && k === x.active)),
       ) &&
       obj(x.goal) &&

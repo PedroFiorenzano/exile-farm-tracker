@@ -57,6 +57,18 @@ async function run() {
     assert.match(await p.innerText("#league"), /Liga Nova · Temporária atual/);
     await p.selectOption("#league", "old");
     await act("settings");
+    await click("#key0");
+    await p.keyboard.press("Control+F10");
+    await act("settings");
+    assert.match(await p.innerText("#toast"), /diferentes/);
+    await click("#key0");
+    await p.keyboard.press("Alt+F7");
+    await p.uncheck("#enable1");
+    await act("settings");
+    await p.reload();
+    await tab(6);
+    assert.equal(await p.innerText("#key0"), "Alt+F7");
+    assert.equal(await p.isChecked("#enable1"), false);
     await tab(1);
     await p.fill("#stName", "Ritual + Abismo");
     for (const name of ["Ritual", "Abismo"])
@@ -94,6 +106,48 @@ async function run() {
     assert.match(await p.innerText("#main"), /0,0001 D/);
     await tab(1);
     await click("[data-begin]");
+    await act("toggle");
+    assert.match(await p.innerText("[data-act=toggle]"), /Pausar/);
+    await act("toggle");
+    await p.fill("#manualTime", "16.789");
+    await act("time");
+    await p.fill("#currency", "divíno");
+    await p.press("#currency", "Enter");
+    assert.equal(await p.inputValue("#currency"), "Divine Orb");
+    await p.press("#qty", "Enter");
+    await p.fill("#currency", "Divine Orb");
+    await act("add");
+    assert.equal(await p.locator("[data-count]").count(), 1);
+    await p.fill("[data-count]", "3");
+    await p.press("[data-count]", "Tab");
+    await act("finish");
+    await p.fill("#currency", "rascunho");
+    await act("toggle");
+    await click('[data-slot="0"]');
+    assert.ok(await p.isDisabled('[data-slot="2"]'));
+    await p.fill('[data-field="deaths"]', "2");
+    await p.fill('[data-field="notes"]', "nota");
+    await p.fill('[data-field="time"]', "25.5");
+    await p.fill('[data-field="qty"]', "4");
+    await act("backActive");
+    assert.equal(await p.inputValue("#currency"), "rascunho");
+    await click('[data-slot="0"]');
+    await act("saveMapEdit");
+    const last = (await db()).sessions.at(-1);
+    assert.deepEqual(
+      [
+        last.maps[0].timeMs,
+        last.maps[0].notes,
+        last.maps[0].deaths,
+        last.maps[0].entries[0].qty,
+      ],
+      [25500, "nota", 2, 4],
+    );
+    assert.ok((await db()).drafts[last.id].start);
+    await act("toggle");
+    console.log(
+      "OK captura, conflito, atalhos desativados, edição e rascunhos",
+    );
     const old = await db();
     await p.evaluate(async () => {
       const real = Date.now;
@@ -120,7 +174,7 @@ async function run() {
     await tab(3);
     assert.equal(await p.locator("[data-mapedit]").count(), 0);
     await p.selectOption("#archive", "old");
-    assert.equal(await p.locator("[data-mapedit]").count(), 1);
+    assert.equal(await p.locator("[data-mapedit]").count(), 2);
     await p.fill("#filter", "ausente");
     assert.equal(await p.locator("[data-mapedit]").count(), 0);
     console.log(

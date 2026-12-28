@@ -25,9 +25,9 @@ async function resetTimer() {
   )
     return;
   if (d !== draft()) return;
-  d.elapsed = 0;
-  d.start = null;
+  FarmTools.set(d, 0);
   if (save()) {
+    paintTimer();
     if ($("#timer")) $("#timer").textContent = clock(0);
     if ($("#liveRate")) $("#liveRate").textContent = fmt(0);
   }
@@ -51,6 +51,7 @@ function setOptions(select, choice) {
 function pendingSettings() {
   if (!$("#league")) return false;
   const changed =
+    JSON.stringify(readKeys()) !== JSON.stringify(keyPrefs()) ||
     $("#league").value !== (available(db.league) ? db.league : "") ||
     $("#character").value !== db.character ||
     $("#confirmReset").checked !== (db.confirmReset !== false);
@@ -85,7 +86,26 @@ async function applyLeague(value, settings = false) {
   )
     return updateStatus();
   if (value && !available(value)) return updateStatus();
+  let next;
+  if (settings) {
+    next = readKeys();
+    if (!FarmTools.validSettings(next)) {
+      toast("Escolha atalhos diferentes e válidos.");
+      return;
+    }
+    if (JSON.stringify(next) !== JSON.stringify(keyPrefs())) {
+      const errors = await bindKeys(next);
+      if (errors.length) {
+        await bindKeys(keyPrefs());
+        showKeyIssue(errors);
+        return;
+      }
+      showKeyIssue([]);
+      db.shortcuts = next;
+    }
+  }
   if (changing) {
+    viewed = null;
     archive = "";
     editMap = null;
     pauseActive();
@@ -96,7 +116,10 @@ async function applyLeague(value, settings = false) {
     db.character = $("#character").value.trim();
     db.confirmReset = $("#confirmReset").checked;
   }
-  if (!save()) return;
+  if (!save()) {
+    await initKeys();
+    return;
+  }
   render();
   if (settings) toast("Configurações salvas");
   if (changing) loadMarket();
@@ -106,7 +129,7 @@ function previewPrice() {
   const name = $("#currency").value.trim(),
     raw = $("#price").value,
     qty = Number($("#qty").value);
-  const x = catalog().find((i) => i.name.toLowerCase() === name.toLowerCase());
+  const x = lookup(name);
   const price = raw !== "" ? Number(raw) : x?.price;
   $("#quotePreview").textContent = !name
     ? ""
@@ -122,15 +145,9 @@ function previewPrice() {
 function refreshPrices() {
   const { rows, summary, running, retry } = prices.report();
   $("#quoteStatus").textContent = summary;
-  const options = $("#currencies");
-  if (options) {
-    options.innerHTML = catalog()
-      .map(
-        (x) =>
-          '<option value="' + esc(x.name) + '">' + fmt(x.price) + " D</option>",
-      )
-      .join("");
+  if ($("#currency")) {
     previewPrice();
+    if (!$("#suggestions").hidden) suggest(false);
   }
   if (!$("#marketMessage")) return;
   for (const action of ["refresh", "all"])

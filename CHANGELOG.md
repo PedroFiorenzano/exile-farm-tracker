@@ -1,5 +1,12 @@
 # Histórico de alterações
 
+## 1.1.0 — 28/12/2026
+
+- Controle único de início, pausa e retomada. Medição em ms e atalhos globais configuráveis pelo plugin oficial do Tauri.
+- Seleção de mapas numerados, rascunhos em navegação, edição dos registros históricos e retorno ao mapa ativo.
+- Busca com teclado, aliases, imagens do PoE.ninja e edição de quantidades.
+- Validação do aplicativo minimizado com janela de teste externa em primeiro plano.
+
 ## 1.0.2 — 28/12/2026
 
 - Corrigido o bloqueio da consulta de preços por ausência de contato pessoal. O cliente Rust usa apenas a configuração pública do projeto. A interface indica a ausência de contato oficial.
