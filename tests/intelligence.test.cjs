@@ -111,5 +111,13 @@ test("distribuição exige repositório e contato", () => {
   const { prepare } = require("../scripts/release.cjs");
   assert.throws(() => prepare({}), /REPOSITORY/);
   assert.throws(() => prepare({ EFT_GITHUB_REPOSITORY: "../." }), /REPOSITORY/);
-  assert.throws(() => prepare({ EFT_GITHUB_REPOSITORY: "a/b" }), /Contato/);
+  const official = {
+    EFT_GITHUB_REPOSITORY: "PedroFiorenzano/exile-farm-tracker",
+  };
+  assert.throws(() => prepare({ EFT_GITHUB_REPOSITORY: "a/b" }), /oficial/);
+  assert.throws(
+    () => prepare({ ...official, GITHUB_REPOSITORY: "a/b" }),
+    /oficial/,
+  );
+  assert.throws(() => prepare(official), /Contato/);
 });

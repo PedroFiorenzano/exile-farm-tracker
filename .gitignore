@@ -29,3 +29,36 @@ release-output/
 *.priv
 *.minisign
 .tauri/
+
+# Dados e exportações locais do EFT
+eft-original*.json
+eft-anterior*.json
+eft-mapas*.csv
+estrategia*.json
+EFT-Backups/
+EBWebView/
+*.backup
+*.dmp
+*.7z
+*.rar
+*.msix
+*.msixbundle
+*.pdb
+
+# Preferências e credenciais locais
+.vscode/
+.idea/
+.vs/
+.npmrc
+*.local
+*.local.*
+*.ppk
+*.jks
+*.keystore
+*.kdbx
+*.keypair
+*.p8
+*.der
+*.asc
+id_rsa
+id_ed25519

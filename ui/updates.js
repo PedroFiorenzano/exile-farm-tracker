@@ -39,7 +39,7 @@ const Updates = (() => {
       info = result;
       if (!info.configured)
         status =
-          "Atualizações pendentes de configuração do repositório oficial e da chave pública.";
+          "Aguardando a configuração da chave pública e a ativação do canal oficial.";
       const target = localStorage.getItem(expected);
       if (target) {
         const done = target === info.installed;

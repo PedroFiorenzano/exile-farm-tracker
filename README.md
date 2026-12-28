@@ -1,13 +1,37 @@
-# Exile Farm Tracker v1.2.5 — projeto fonte
-Aplicativo independente, não afiliado à GGG. Interface inspirada no conceito aprovado, em português. Sem login. Não lê memória, inventário ou arquivos do jogo.
+# Exile Farm Tracker (EFT)
 
-## Windows 10/11 — compilar
-1. Instale Node.js LTS: https://nodejs.org/ .
-2. Instale Rust via https://rustup.rs/ (toolchain MSVC).
-3. Instale Visual Studio Build Tools 2022 com **Desenvolvimento para desktop com C++** e Windows SDK: https://visualstudio.microsoft.com/visual-cpp-build-tools/ . Instale WebView2 Runtime se necessário: https://developer.microsoft.com/microsoft-edge/webview2/ . Veja https://v2.tauri.app/start/prerequisites/ .
-4. Extraia o ZIP em uma pasta gravável. Abra PowerShell nessa pasta, onde está package.json.
-5. Execute `npm ci`, depois `npm test`, depois `npm run dev` para testar o aplicativo. Para gerar instalador execute `npm run build`.
-6. O instalador NSIS deverá aparecer em `src-tauri/target/release/bundle/nsis/`. A primeira compilação pode demorar. O instalador não é assinado; o Windows pode mostrar aviso. Não desative proteções do sistema.
+Aplicativo desktop em português brasileiro para registrar farms no Path of Exile 2 e comparar estratégias pelo lucro líquido por hora. Os registros ficam no computador do jogador. O EFT funciona sem login e sem ler memória, inventário ou arquivos do jogo.
+
+**Projeto independente, sem afiliação oficial com a Grinding Gear Games ou com o PoE.ninja.** Path of Exile 2 é desenvolvido pela Grinding Gear Games. O [PoE.ninja](https://poe.ninja/docs/api) fornece as ligas, cotações de mercado e referências aos ícones dos itens.
+
+## Versão 1.2.5
+
+Homologada manualmente pelo proprietário com uma ressalva. **A pesquisa por nomes em português pode falhar.** Use o nome em inglês até a correção, adiada para uma etapa futura.
+
+- Dashboard com resultados, lucro líquido por hora e ranking de estratégias.
+- Sessões de 5 ou 10 mapas com quantidade personalizável, cronômetro e atalhos globais.
+- Registro de investimentos, drops, mortes e observações por mapa.
+- Mercado de consulta com cache e histórico de preços separados por liga.
+- Backup e recuperação por JSON e exportação de mapas em CSV.
+
+O [roadmap](ROADMAP.md) descreve as próximas etapas, incluindo armazenamento em SQLite e captura textual por iniciativa do jogador. Consulte também o [histórico de alterações](CHANGELOG.md). Ainda não há licença definida para o projeto.
+
+## Requisitos e compilação
+
+Para executar, use Windows 10 ou 11 x64 com [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). A conexão é necessária para obter dados novos do mercado e verificar versões publicadas.
+
+Para compilar, instale [Node.js LTS](https://nodejs.org/), [Rust estável MSVC](https://rustup.rs/) e [Visual Studio Build Tools 2022](https://visualstudio.microsoft.com/visual-cpp-build-tools/) com Desenvolvimento para desktop com C++ e Windows SDK. Veja os [pré-requisitos do Tauri 2](https://v2.tauri.app/start/prerequisites/).
+
+No PowerShell, a partir da raiz do [repositório oficial](https://github.com/PedroFiorenzano/exile-farm-tracker), execute os comandos abaixo.
+
+```powershell
+npm.cmd ci
+npm.cmd test
+cargo test --locked --manifest-path src-tauri/Cargo.toml
+npm.cmd run build
+```
+
+Use `npm.cmd run dev` para desenvolvimento. O executável fica em `src-tauri/target/release/` e o instalador NSIS em `src-tauri/target/release/bundle/nsis/`. O build local não assina o instalador.
 
 ## Uso
 Escolha uma liga em Configurações e salve. Em Estratégias, crie Ritual + Abismo, marque as mecânicas, escolha 5, 10 (padrão) ou uma quantidade personalizada de mapas e informe os custos recorrentes. Cada linha de custo usa nome;quantidade;preço unitário em Divine;mapas por uso. Exemplo `Tablet de Ritual;1;2;10` resulta em 0,2 Divine por mapa. Inicie uma sessão. Cronometre, pause durante intervalos, adicione currencies com quantidade e finalize. Preços ficam congelados em cada registro. Para mudar configuração sem misturar resultados, duplique a estratégia. O ranking usa lucro total / tempo total, não a média simples das taxas. O indicador conservador subtrai uma unidade do drop mais caro. Dez mapas são uma amostra pequena.
@@ -18,7 +42,7 @@ Ctrl+F9 inicia, pausa ou retoma o mapa ativo. Ctrl+F10 zera somente o tempo e re
 
 O tempo é medido em milissegundos. Backups em segundos continuam válidos. Selecione um número concluído para consultar ou editar o mapa e salve explicitamente. O relógio acima pertence ao mapa ativo. Os rascunhos de edição e campos de busca ficam em memória durante a navegação. Antes de fechar o aplicativo, confirme os lançamentos e salve as edições desejadas.
 
-Busque pelo nome em inglês ou por um dos aliases em português. Use as setas e Enter, digite a quantidade e pressione Enter. Para um material sem cotação, preencha o preço. A quantidade de uma linha pode ser alterada diretamente. As imagens são carregadas do domínio de ativos do PoE.ninja quando indicadas na resposta.
+Prefira a busca em inglês. Use as setas e Enter, digite a quantidade e pressione Enter. Para um material sem cotação, preencha o preço. A quantidade de uma linha pode ser alterada diretamente. As imagens são carregadas do domínio de ativos do PoE.ninja quando indicadas na resposta.
 
 ## Ligas e mercado
 
@@ -38,7 +62,7 @@ O cache de preços é independente por liga e categoria. Uma resposta válida du
 
 O cabeçalho mostra o estado do mercado. A hora mais recente em Mercado indica a última validação de uma categoria. Categorias sem preços ou com falhas podem deixar o catálogo parcialmente disponível. Se a rede ficar offline, os preços anteriores identificados continuam acessíveis.
 
-Pesquise por nome ou alias, filtre pelas categorias disponíveis e ordene por nome ou preço. Os valores em Exalted e Chaos são equivalências do preço em Divine divididas pelo valor unitário da referência na mesma liga. Sem uma referência positiva, aparece Sem cotação. A precisão é ajustada somente na exibição.
+Pesquise por nome, filtre pelas categorias disponíveis e ordene por nome ou preço. Os valores em Exalted e Chaos são equivalências do preço em Divine divididas pelo valor unitário da referência na mesma liga. Sem uma referência positiva, aparece Sem cotação. A precisão é ajustada somente na exibição.
 
 Mercado é somente consulta. Preços manuais antigos permanecem no armazenamento e não substituem as cotações do catálogo. Informe valores individuais em Farm ativo. Valores monetários usam duas casas decimais e positivos abaixo de um centésimo aparecem como “< 0,01”. O rateio segue os mapas por uso de cada investimento, independentemente da duração da sessão.
 
@@ -46,7 +70,7 @@ Cada novo lançamento guarda o preço, a origem e, quando conhecida, a data da c
 
 ### Configuração do responsável pelo EFT
 
-O Rust lê uma única variável de compilação, EFT_PUBLIC_CONTACT. Para testar com um contato público autorizado, defina essa variável no terminal que executará a compilação. Por exemplo, no PowerShell, use `$env:EFT_PUBLIC_CONTACT = Read-Host "URL HTTPS ou e-mail público autorizado do projeto"` e depois `npm.cmd run build`. Para o modo de desenvolvimento execute `npm.cmd run dev` no mesmo terminal. O contato não é segredo e integra o User-Agent da versão gerada. Mudá-lo exige recompilar.
+O contato do User-Agent é configurado em EFT_PUBLIC_CONTACT na compilação. Para testar com um contato público autorizado, defina essa variável no terminal que executará a compilação. Por exemplo, no PowerShell, use `$env:EFT_PUBLIC_CONTACT = Read-Host "URL HTTPS ou e-mail público autorizado do projeto"` e depois `npm.cmd run build`. Para o modo de desenvolvimento execute `npm.cmd run dev` no mesmo terminal. O contato não é segredo e integra o User-Agent da versão gerada. Mudá-lo exige recompilar.
 
 Sem contato válido, o executável sinaliza a pendência em Configurações e identifica apenas o aplicativo, versão e plataforma. Nunca usa o antigo campo de contato do perfil. Esta compilação local não está autorizada para distribuição pública. Antes de publicar, cadastrar contato oficial e avaliar o proxy com cache recomendado nas [diretrizes do PoE.ninja](https://poe.ninja/docs/api).
 
@@ -58,13 +82,11 @@ Há uma cópia local anterior, renovada antes de importar, salvar estratégia, c
 
 Se os dados estiverem ilegíveis, use Exportar original na tela de recuperação. Restaure a cópia anterior ou importe um backup válido. Ao recuperar dados corrompidos, o original é preservado em uma chave separada. Se o armazenamento estiver inacessível, resolva o acesso antes de tentar recuperar.
 
-Para restaurar a cópia externa da versão 1.0.0 no mesmo usuário Windows, feche o EFT, faça uma cópia da pasta atual e substitua a pasta inteira Local Storage em %LOCALAPPDATA%\com.exilefarm.tracker\EBWebView\Default pela cópia correspondente em %LOCALAPPDATA%\EFT-Backups. Evite misturar arquivos de duas bases LevelDB.
-
 ## Testes
 
 - npm test executa testes unitários e de regressão.
 - npm run test:ui usa Playwright com Microsoft Edge no Windows em um perfil temporário, com a ponte Tauri simulada. Nos demais sistemas instale Chromium pelo Playwright.
-- Na pasta src-tauri, cargo test --locked -- --ignored --nocapture executa a consulta real opcional de ligas. Requer internet.
+- Na pasta src-tauri, cargo test --locked live_leagues -- --ignored --nocapture executa a consulta real opcional de ligas. Requer internet.
 - npm run test:native executa a versão release já compilada em dois processos com perfil WebView2 exclusivo de teste. Requer Windows, WebView2 e internet. Consulta as duas ligas e 15 categorias reais por liga. Evite repetir em sequência. A falha de rede é induzida no WebView. O teste de atalhos abre uma janela de teste e verifica o foco antes de enviar as combinações a essa janela. Não interaja com o teclado durante o teste.
 - npm run build compila e gera o instalador NSIS. Consulte TESTES.txt para a cobertura verificada.
 
@@ -72,4 +94,4 @@ A referência visual é referencia.png. As versões seguintes estão em ROADMAP.
 
 ## Distribuição e atualização
 
-Em Configurações, verifique a versão e as notas. A instalação requer confirmação, pausa o cronômetro e salva uma cópia local exportável. Faça também um backup JSON externo antes de trocar o instalador. A compilação local sem repositório e chave pública exige instalação manual da primeira versão oficial. Consulte o [procedimento de assinatura e publicação](docs/ATUALIZACOES.md).
+Em Configurações, verifique a versão e as notas. A instalação requer confirmação, pausa o cronômetro e salva uma cópia local exportável. Faça também um backup JSON externo antes de trocar o instalador. A primeira versão oficial com chave pública exigirá instalação manual. A distribuição de instaladores ainda está pendente. Consulte o [procedimento de assinatura e publicação](docs/ATUALIZACOES.md).

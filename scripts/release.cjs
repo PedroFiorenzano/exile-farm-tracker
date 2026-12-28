@@ -15,7 +15,14 @@ function prepare(env = process.env) {
     "Defina EFT_GITHUB_REPOSITORY com proprietário/repositório.",
   );
   requireSetting(
-    !env.GITHUB_REPOSITORY || env.GITHUB_REPOSITORY === repo,
+    repo ===
+      fs
+        .readFileSync(
+          path.join(__dirname, "../src-tauri/github-repository.txt"),
+          "utf8",
+        )
+        .trim() &&
+      (!env.GITHUB_REPOSITORY || env.GITHUB_REPOSITORY === repo),
     "O repositório não é o oficial configurado.",
   );
   requireSetting(env.EFT_PUBLIC_CONTACT?.trim(), "Contato oficial pendente.");
@@ -88,7 +95,10 @@ function manifest() {
     ],
     { encoding: "utf8", env: { ...process.env, EFT_STAGED_INSTALLER: file } },
   );
-  requireSetting(verified.includes("updates::tests::verify_staged_release ... ok"), "Verificação da assinatura não executada.");
+  requireSetting(
+    verified.includes("updates::tests::verify_staged_release ... ok"),
+    "Verificação da assinatura não executada.",
+  );
   fs.writeFileSync(
     "release-output/latest.json",
     JSON.stringify(

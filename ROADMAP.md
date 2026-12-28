@@ -65,10 +65,11 @@ Etapa inicial concluída com Git local, cópia externa dos dados e documentaçã
 - Preservar os preços históricos.
 - Não utilizar preços de Standard silenciosamente quando outra liga estiver selecionada.
 
-### V1.2.5 — Validação local
+### V1.2.5 — Homologada com ressalva
 
 - Mercado de consulta, sessões rápidas e preparação do atualizador Tauri para GitHub Releases.
-- Aguardando validação manual, contato oficial, repositório, chaves e teste real entre versões assinadas.
+- A pesquisa por nomes em português pode falhar. Correção adiada, sem bloquear a publicação do código.
+- Repositório oficial criado. Distribuição de instaladores ainda depende do contato oficial, da assinatura e da validação do atualizador.
 
 ### V1.3.0 — Banco de dados e captura acumulativa de itens por texto (não iniciada)
 

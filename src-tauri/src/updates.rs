@@ -8,7 +8,7 @@ use tauri_plugin_updater::{Update, UpdaterExt};
 
 const LOCAL: &str = env!("CARGO_PKG_VERSION");
 const UNCONFIGURED: &str =
-    "Atualizações ainda não configuradas. Faltam o repositório oficial ou a chave pública válida.";
+    "Atualizações ainda não configuradas. Confira a chave pública e a configuração do canal oficial.";
 const BUSY: &str = "Não foi possível acessar a atualização. Tente verificar novamente.";
 
 #[derive(Default)]
@@ -25,9 +25,9 @@ fn valid_repo(s: &str) -> bool {
         })
 }
 fn repo() -> Option<&'static str> {
-    option_env!("EFT_GITHUB_REPOSITORY")
-        .map(str::trim)
-        .filter(|s| valid_repo(s))
+    let official = include_str!("../github-repository.txt").trim();
+    let selected = option_env!("EFT_GITHUB_REPOSITORY").unwrap_or(official);
+    (valid_repo(official) && selected == official).then_some(official)
 }
 fn decoded(s: &str) -> Option<String> {
     String::from_utf8(STANDARD.decode(s.trim()).ok()?).ok()
@@ -72,7 +72,7 @@ fn redirect_allowed(url: &updater_http::Url, repo: &str) -> bool {
 }
 #[tauri::command]
 pub fn update_info() -> Value {
-    json!({"installed":LOCAL,"configured":repo().is_some()&&key().is_some(),"link":repo().is_some()})
+    json!({"installed":LOCAL,"configured":repo().is_some()&&key().is_some(),"link":repo().is_some()&&key().is_some()})
 }
 
 #[tauri::command]
@@ -218,6 +218,16 @@ mod tests {
     }
     #[test]
     fn origin_policy() {
+        let official = repo().expect("repositório oficial");
+        let package = format!(
+            "{}/download/v{LOCAL}/EFT_{LOCAL}_x64-setup.exe",
+            release_root(official)
+        );
+        let url = updater_http::Url::parse(&package).unwrap();
+        assert!(authorized(&url, official, LOCAL));
+        assert!(redirect_allowed(&url, official));
+        assert!(!authorized(&url, "tauri-apps/tauri", LOCAL));
+        assert!(!redirect_allowed(&url, "tauri-apps/tauri"));
         for v in ["", "./..", "a/b/c", "a?b/c", "a/%2e"] {
             assert!(!valid_repo(v))
         }
