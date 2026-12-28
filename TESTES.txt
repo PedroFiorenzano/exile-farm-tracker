@@ -1,0 +1,48 @@
+
+> exile-farm-tracker@1.0.0 test
+> node --test tests/*.test.cjs
+
+TAP version 13
+# Subtest: profit and weighted hourly rate
+ok 1 - profit and weighted hourly rate
+  ---
+  duration_ms: 0.918371
+  type: 'test'
+  ...
+# Subtest: market primary divine
+ok 2 - market primary divine
+  ---
+  duration_ms: 0.648962
+  type: 'test'
+  ...
+# Subtest: market cross conversion
+ok 3 - market cross conversion
+  ---
+  duration_ms: 0.143582
+  type: 'test'
+  ...
+# Subtest: reject missing reference
+ok 4 - reject missing reference
+  ---
+  duration_ms: 0.219225
+  type: 'test'
+  ...
+# Subtest: empty stats
+ok 5 - empty stats
+  ---
+  duration_ms: 0.104545
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 63.211234
+
+Teste Chromium: bloqueado por ERR_BLOCKED_BY_ADMINISTRATOR.
+Consulta real: DNS indisponivel.
+Compilacao Rust: cargo ausente.

@@ -1,0 +1,1 @@
+{"name":"exile-farm-tracker","version":"1.0.0","private":true,"scripts":{"dev":"tauri dev","build":"tauri build","test":"node --test tests/*.test.cjs"},"devDependencies":{"@tauri-apps/cli":"^2.0.0"}}
