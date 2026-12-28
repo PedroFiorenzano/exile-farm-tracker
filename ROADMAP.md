@@ -1,0 +1,90 @@
+# Exile Farm Tracker
+
+Etapa inicial concluída com Git local, cópia externa dos dados e documentação. A execução autorizada termina na v1.0.1. Cada versão seguinte depende de aprovação.
+
+## Roadmap aprovado
+
+### V1.0.1 — Estabilidade
+
+- Corrigir todos os problemas P0 identificados no diagnóstico.
+- Impedir a sobrescrita de dados corrompidos.
+- Implementar mecanismos de recuperação e backup.
+- Corrigir o tratamento de falhas de salvamento.
+- Fortalecer a validação e segurança das importações.
+- Corrigir filtros do histórico.
+- Corrigir exportação CSV.
+- Corrigir a precisão visual das moedas.
+- Adaptar os testes de interface para Windows.
+- Atualizar a documentação.
+
+#### Ligas dinâmicas do Path of Exile 2
+
+- Usar exclusivamente a lista dinâmica de https://poe.ninja/poe2/api/economy/leagues para novos farms, sem listas fixas e sem depender de OAuth da GGG.
+- Consultar ao iniciar e periodicamente, respeitando validade do cache, limites da API e intervalos de novas tentativas.
+- Usar o identificador oficial id e destacar a primeira liga como temporária atual, conforme https://poe.ninja/docs/api.
+- Quando a API deixar de listar uma liga, removê-la da seleção de novos farms. Se era a selecionada, solicitar outra ao usuário.
+- Preservar integralmente o histórico, os preços registrados e a liga original das sessões. Nunca alterar automaticamente a liga de uma sessão.
+- Isolar históricos e cotações por liga. Nunca usar Standard como substituição silenciosa.
+- Em caso de indisponibilidade ou resposta inválida, manter a última lista válida e informar o usuário.
+
+### V1.1.0 — Experiência de uso
+
+- Unificar os controles de iniciar, pausar e retomar o cronômetro em um único botão.
+- Manter o botão de zerar separado.
+- Implementar atalhos globais configuráveis para ambos os controles.
+- Permitir que os atalhos funcionem enquanto o Path of Exile 2 estiver em primeiro plano.
+- Detectar conflitos entre atalhos.
+- Proteger contra reinicializações acidentais.
+- Armazenar o tempo em milissegundos.
+- Tornar todos os botões numerados dos mapas clicáveis.
+- Permitir visualizar e editar tempo, investimentos, drops, mortes e observações dos mapas anteriores.
+- Navegar entre mapas sem interromper o cronômetro do mapa ativo.
+- Recalcular as estatísticas após alterações.
+- Preservar campos ainda não salvos durante a navegação.
+
+### V1.2.0 — Mercado inteligente
+
+- Priorizar a integração existente com PoE.ninja.
+- Validar o fluxo completo entre interface, Tauri, Rust e API.
+- Validar todas as categorias econômicas implementadas.
+- Atualizar cotações automaticamente ao iniciar e periodicamente, respeitando os limites e as diretrizes da API.
+- Permitir atualização manual.
+- Identificar preços vencidos.
+- Preservar a última resposta válida.
+- Exibir origem e horário das cotações.
+- Permitir remover substituições manuais.
+- Preservar os preços históricos.
+- Não utilizar preços de Standard silenciosamente quando outra liga estiver selecionada.
+
+### V1.3.0 — Banco de dados
+
+- Migrar para SQLite com segurança.
+- Preservar integralmente os dados existentes.
+- Modularizar o código gradualmente.
+- Implementar versões de estratégias.
+- Separar históricos por conta, personagem e liga.
+- Implementar backups automáticos e recuperação.
+
+### V1.4.0 — Integração GGG
+
+- Implementar autenticação oficial OAuth com PKCE.
+- Permitir vinculação da conta GGG.
+- Listar os personagens de Path of Exile 2.
+- Permitir selecionar o personagem utilizado.
+- Identificar automaticamente a liga do personagem.
+- Sincronizar as cotações com a liga correspondente.
+- A intenção final do proprietário é exigir a vinculação da conta para utilização normal do aplicativo.
+- Enquanto o registro de aplicações OAuth estiver indisponível, preservar o modo manual para não impedir o uso do EFT.
+- Não simular autenticação real nem utilizar APIs privadas como alternativa.
+- Manter tokens fora do localStorage e dos backups.
+
+### V1.5.0 — Estatísticas avançadas
+
+- Gráficos de evolução patrimonial.
+- Lucro acumulado.
+- Divine por hora.
+- Mediana de lucro por mapa.
+- Consistência das estratégias.
+- Comparação entre sessões.
+- Ranking por liga e personagem.
+- Rentabilidade com e sem drops excepcionais.

@@ -1,48 +1,27 @@
+EFT 1.0.1 — 28/12/2026 — Windows x64
 
-> exile-farm-tracker@1.0.0 test
-> node --test tests/*.test.cjs
+npm test
+11 aprovados, 0 falhas. Inclui os cinco testes originais e seis testes de regressão.
+Cobertura adicional de cache, 304, ETag, 429, Retry-After, falhas, concorrência,
+validação de dados, filtros por mapa e exportação CSV.
 
-TAP version 13
-# Subtest: profit and weighted hourly rate
-ok 1 - profit and weighted hourly rate
-  ---
-  duration_ms: 0.918371
-  type: 'test'
-  ...
-# Subtest: market primary divine
-ok 2 - market primary divine
-  ---
-  duration_ms: 0.648962
-  type: 'test'
-  ...
-# Subtest: market cross conversion
-ok 3 - market cross conversion
-  ---
-  duration_ms: 0.143582
-  type: 'test'
-  ...
-# Subtest: reject missing reference
-ok 4 - reject missing reference
-  ---
-  duration_ms: 0.219225
-  type: 'test'
-  ...
-# Subtest: empty stats
-ok 5 - empty stats
-  ---
-  duration_ms: 0.104545
-  type: 'test'
-  ...
-1..5
-# tests 5
-# suites 0
-# pass 5
-# fail 0
-# cancelled 0
-# skipped 0
-# todo 0
-# duration_ms 63.211234
+npm run test:ui
+Aprovado no Microsoft Edge com Playwright, origem isolada e ponte Tauri simulada.
+Criação de estratégia, rateio, conclusão, 18,00 D/h, persistência, largura de 390 px,
+preço fracionário, liga encerrada, preservação da sessão, isolamento do catálogo,
+histórico, importação inválida, falha de gravação e recuperação de dados ilegíveis.
 
-Teste Chromium: bloqueado por ERR_BLOCKED_BY_ADMINISTRATOR.
-Consulta real: DNS indisponivel.
-Compilacao Rust: cargo ausente.
+Em src-tauri, cargo test --locked --offline -- --ignored --nocapture
+1 aprovado. A opção offline afeta a resolução de dependências pelo Cargo.
+O teste fez uma chamada HTTPS real do comando Rust ao endpoint de ligas.
+HTTP 200, seis ligas. Primeira entrada observada em 28/12/2026, Conquerors of Wraeclast.
+Os testes não dependem de nomes ou quantidades fixas de ligas.
+
+npm run build
+Compilação release concluída e instalador NSIS x64 gerado.
+
+Limites
+O teste Edge não valida a ponte IPC nativa. O instalador não foi executado.
+O perfil real do usuário não foi usado nos testes. A cópia externa foi verificada
+por hash, sem restaurá-la sobre o perfil. A validação completa das categorias e
+a atualização automática de cotações seguem planejadas para a versão 1.2.0.
