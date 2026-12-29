@@ -192,7 +192,11 @@ test("produção permanece bloqueada inclusive com variável explícita", () => 
       "global.fetch=()=>{throw Error('network disabled')};require('./scripts/economy.cjs').run()",
     ],
     {
-      env: { ...process.env, EFT_MODE: "live" },
+      env: {
+        ...process.env,
+        EFT_REDISTRIBUTION_APPROVED: "",
+        EFT_MODE: "live",
+      },
       encoding: "utf8",
       timeout: 3000,
     },
@@ -212,6 +216,8 @@ test("no-cache exige revalidação e private não entra no cache compartilhado",
     throw Error("offline");
   });
   assert.equal(missing.files, null);
+  assert.equal((await x.run()).calls, 0);
+  x.tick(600000);
   const privateResult = await x.run((url, o) => {
     const r = simulated(url, o);
     r.headers.set("cache-control", "private");
@@ -236,4 +242,63 @@ test("inclui apenas URL de ícone válida, sem baixar imagens", async () => {
   assert.equal(rows[0][3], image);
   assert.equal(rows[1].length, 3);
   assert.equal(x.calls.length, 31);
+});
+
+test("backoff por rota sobrevive a reinicialização e expira após sucesso", async () => {
+  const x = rig();
+  const error = () => new Response(null, { status: 500 });
+  assert.equal((await x.run(error)).calls, 1);
+  assert.equal((await x.run(error)).calls, 0);
+  x.tick(600000);
+  assert.equal((await x.run(error)).calls, 1);
+  x.tick(600000);
+  assert.equal((await x.run()).calls, 0);
+  x.tick(600000);
+  assert.equal((await x.run()).calls, 31);
+  assert.ok(!x.state.retry.leagues);
+});
+test("falha com lista vencida não dispara consultas para ligas obsoletas", async () => {
+  const x = rig();
+  await x.run();
+  x.tick(7 * hour);
+  const result = await x.run(() => {
+    throw Error("offline");
+  });
+  assert.equal(result.calls, 1);
+  assert.equal(result.files, null);
+});
+
+test("deploy exige permissão explícita e categorias válidas ou comprovadamente vazias", async () => {
+  const { allowed, complete } = require("../scripts/economy.cjs");
+  const env = {
+    GITHUB_ACTIONS: "true",
+    GITHUB_REPOSITORY: "PedroFiorenzano/exile-farm-tracker",
+    GITHUB_REF: "refs/heads/main",
+  };
+  assert.equal(allowed("live", env), false);
+  env.EFT_REDISTRIBUTION_APPROVED = "poe-ninja-approved-v1";
+  assert.ok(allowed("live", env));
+  assert.equal(
+    allowed("live", { ...env, GITHUB_REF: "refs/heads/test" }),
+    false,
+  );
+  const x = rig();
+  const run = (url, o) =>
+    url.searchParams.get("type") === "Idols"
+      ? o.headers["If-None-Match"]
+        ? new Response(null, { status: 304 })
+        : Response.json(
+            { lines: [], core: { primary: "divine" } },
+            { headers: { etag: '"zero"' } },
+          )
+      : simulated(url, o);
+  const first = await x.run(run);
+  assert.ok(complete(first.files));
+  assert.deepEqual(first.files.standard.noPrices, ["Idols"]);
+  x.tick();
+  const second = await x.run(run);
+  assert.equal(second.files.standard.categories.Idols, undefined);
+  assert.ok(complete(second.files));
+  delete second.files.standard.categories.Abyss;
+  assert.ok(!complete(second.files));
 });

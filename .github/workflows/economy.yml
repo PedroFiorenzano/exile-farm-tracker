@@ -9,13 +9,14 @@ concurrency:
   cancel-in-progress: false
 jobs:
   collect:
-    if: github.repository == 'PedroFiorenzano/exile-farm-tracker' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.EFT_SIMULATION_SCHEDULE == 'true')
+    if: github.repository == 'PedroFiorenzano/exile-farm-tracker' && github.ref == 'refs/heads/main' && vars.EFT_REDISTRIBUTION_APPROVED == 'poe-ninja-approved-v1'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     permissions:
       contents: read
     env:
-      EFT_MODE: simulation
+      EFT_REDISTRIBUTION_APPROVED: ${{ vars.EFT_REDISTRIBUTION_APPROVED }}
+      EFT_MODE: live
     outputs:
       publish: ${{ steps.generate.outputs.publish }}
     steps:
@@ -32,6 +33,7 @@ jobs:
           path: .eft-collection
           key: eft-state-v1-${{ env.EFT_MODE }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: eft-state-v1-${{ env.EFT_MODE }}-
+      - run: node --test tests/economy.test.cjs
       - id: generate
         run: node scripts/economy.cjs
       # Keep Retry-After even when the previous site must be retained.
@@ -41,13 +43,13 @@ jobs:
           path: .eft-collection
           key: eft-state-v1-${{ env.EFT_MODE }}-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
-        if: steps.generate.outputs.publish == 'true' && vars.EFT_SIMULATION_PAGES == 'true'
+        if: steps.generate.outputs.publish == 'true' && vars.EFT_REDISTRIBUTION_APPROVED == 'poe-ninja-approved-v1'
         with:
           path: eft-pages
           retention-days: 1
   deploy:
     needs: collect
-    if: needs.collect.outputs.publish == 'true' && vars.EFT_SIMULATION_PAGES == 'true'
+    if: needs.collect.outputs.publish == 'true' && vars.EFT_REDISTRIBUTION_APPROVED == 'poe-ninja-approved-v1'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

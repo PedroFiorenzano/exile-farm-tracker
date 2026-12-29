@@ -1,4 +1,4 @@
-// Node 22+. The deployment entry point accepts synthetic data only until review.
+// Node 22+. Live deployment requires the approved main workflow.
 const fs = require("node:fs");
 const path = require("node:path");
 const { parseMarket } = require("../ui/core.js");
@@ -111,15 +111,16 @@ async function collect({
   );
   const agent =
     "ExileFarmTracker/" + version + " (Windows; PoE2; " + contact + ")";
-  const started = now(),
-    records = (state.records ??= {});
+  const records = (state.records ??= {});
   let calls = 0,
     successes = 0,
     failures = 0;
+  const validated = new Set();
   async function read(route, parse) {
     const id = route.toString(),
       old = records[id];
     if (state.blocked > now() || old?.next > now()) return old;
+    if (state.retry?.[id]?.until > now()) return old;
     if (calls++) await wait();
     try {
       const headers = { "User-Agent": agent, Accept: "application/json" };
@@ -141,7 +142,24 @@ async function collect({
         delete records[id];
         throw Error("no-store");
       }
-      const items = same ? old.items : parse(await json(res));
+      let items,
+        empty = false;
+      if (same) {
+        items = old.items;
+        empty = !!old.empty;
+      } else {
+        const body = await json(res);
+        if (
+          parse === prices &&
+          Array.isArray(body?.lines) &&
+          !body.lines.length &&
+          body.core?.primary
+        ) {
+          // Zero linhas é uma resposta válida, mas não renova a data de um preço antigo.
+          items = old?.items ?? null;
+          empty = true;
+        } else items = parse(body);
+      }
       const etag = res.headers.get("etag") ?? (same ? old.etag : "");
       const freshFor = ttl(res.headers, policy);
       const revalidate = /\bno-cache\b/i.test(policy);
@@ -150,15 +168,28 @@ async function collect({
       records[id] = {
         items,
         at,
-        quotedAt: same ? old.quotedAt : at,
+        ...(empty
+          ? { empty: true, priceAt: old?.priceAt ?? old?.at ?? 0 }
+          : {}),
+        quotedAt: same || empty ? (old?.quotedAt ?? 0) : at,
         etag,
         policy,
         next,
       };
+      if (state.retry) delete state.retry[id];
+      validated.add(records[id]);
       successes++;
       return records[id];
     } catch (error) {
-      if (error.code !== "EMPTY") failures++;
+      if (error.code !== "EMPTY") {
+        failures++;
+        const retry = (state.retry ??= {});
+        const count = Math.min((retry[id]?.count || 0) + 1, 5);
+        retry[id] = {
+          count,
+          until: now() + Math.min(6 * HOUR, 600000 * 2 ** (count - 1)),
+        };
+      }
       return records[id];
     }
   }
@@ -175,18 +206,24 @@ async function collect({
         r.policy,
       ) ||
         r.next > now() ||
-        r.at >= started);
-    let ready = usable(index);
+        validated.has(r));
+    if (!usable(index) || index.at < now() - 6 * HOUR)
+      return { ...result, calls, successes, failures };
+    let ready = true;
     for (const { id } of leagues) {
-      const groups = {};
+      const groups = {},
+        noPrices = [];
       for (const type of categories) {
         const route =
           "exchange/current/overview?" +
           new URLSearchParams({ league: id, type });
         keep.add(route);
         const entry = await read(route, prices);
-        if (!usable(entry)) continue;
-        const { at, quotedAt, items } = entry;
+        if (!usable(entry) || entry.at < now() - 6 * HOUR) continue;
+        if (entry.empty) noPrices.push(type);
+        const { quotedAt, items } = entry;
+        const at = entry.empty ? entry.priceAt : entry.at;
+        if (entry.empty && (!items || at < now() - 6 * HOUR)) continue;
         check(
           Number.isSafeInteger(quotedAt) &&
             quotedAt > 0 &&
@@ -205,10 +242,16 @@ async function collect({
       )
         ready = false;
       const file = id === "Standard" ? "standard" : "season";
-      files[file] = { league: id, categories: groups };
+      files[file] = {
+        league: id,
+        categories: groups,
+        ...(noPrices.length ? { noPrices } : {}),
+      };
     }
-    if (index.at >= started)
-      for (const k of Object.keys(records)) if (!keep.has(k)) delete records[k];
+    if (validated.has(index)) {
+      for (const source of [records, state.retry || {}])
+        for (const k of Object.keys(source)) if (!keep.has(k)) delete source[k];
+    }
     if (ready && successes && index.at >= now() - 6 * HOUR) {
       files.leagues = { at: index.at, items: leagues };
       result.files = files;
@@ -269,11 +312,28 @@ function encode(files, mode) {
   }
   return output;
 }
-// Changing this switch requires a reviewed code change after authorization.
-const REAL_ALLOWED = false;
+// Variável reservada para depois da aprovação expressa do titular dos dados.
+function allowed(mode, env) {
+  return (
+    mode === "simulation" ||
+    (mode === "live" &&
+      env.GITHUB_ACTIONS === "true" &&
+      env.GITHUB_REPOSITORY === "PedroFiorenzano/exile-farm-tracker" &&
+      env.GITHUB_REF === "refs/heads/main" &&
+      env.EFT_REDISTRIBUTION_APPROVED === "poe-ninja-approved-v1")
+  );
+}
+function complete(files) {
+  return Object.values(files).every(
+    (f) =>
+      !f.categories ||
+      (f.categories.Currency &&
+        categories.every((k) => f.categories[k] || f.noPrices?.includes(k))),
+  );
+}
 async function run() {
   const mode = process.env.EFT_MODE || "simulation";
-  check(mode === "simulation" || (REAL_ALLOWED && mode === "live"));
+  check(allowed(mode, process.env));
   const cache = ".eft-collection",
     site = "eft-pages";
   const statePath = path.join(cache, mode + ".json");
@@ -283,15 +343,19 @@ async function run() {
   const contact = fs
     .readFileSync(".cargo/config.toml", "utf8")
     .match(/EFT_PUBLIC_CONTACT\s*=\s*\{\s*value\s*=\s*"([^"]+)"/)?.[1];
-  const result = await collect({
-    state,
-    contact,
-    request: mode === "simulation" ? simulated : fetch,
-    wait: mode === "simulation" ? async () => {} : undefined,
-  });
-  fs.mkdirSync(cache, { recursive: true });
-  fs.writeFileSync(statePath + ".tmp", JSON.stringify(state));
-  fs.renameSync(statePath + ".tmp", statePath);
+  let result;
+  try {
+    result = await collect({
+      state,
+      contact,
+      request: mode === "simulation" ? simulated : fetch,
+      wait: mode === "simulation" ? async () => {} : undefined,
+    });
+  } finally {
+    fs.mkdirSync(cache, { recursive: true });
+    fs.writeFileSync(statePath + ".tmp", JSON.stringify(state));
+    fs.renameSync(statePath + ".tmp", statePath);
+  }
   const { files, ...stats } = result;
   console.log({
     ...stats,
@@ -304,14 +368,7 @@ async function run() {
     return;
   }
   const output = encode(files, mode);
-  if (
-    mode === "live" &&
-    result.failures &&
-    Object.values(files).some(
-      (x) =>
-        x.categories && Object.keys(x.categories).length < categories.length,
-    )
-  )
+  if (mode === "live" && !complete(files))
     throw Error("Incomplete recovery; keep previous site");
   // GitHub's Pages action uploads the entire directory. Never include unrelated files.
   if (process.env.GITHUB_ACTIONS && fs.existsSync(site))
@@ -336,4 +393,12 @@ if (require.main === module)
     console.error(e.message);
     process.exitCode = 1;
   });
-module.exports = { run, collect, encode, simulated, validateRows };
+module.exports = {
+  allowed,
+  complete,
+  run,
+  collect,
+  encode,
+  simulated,
+  validateRows,
+};
